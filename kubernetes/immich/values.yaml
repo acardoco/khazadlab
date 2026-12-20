@@ -23,7 +23,7 @@ env:
   REDIS_PORT: 6379
 
 image:
-  tag: v2.7.5
+  tag: v3.4.3
 
 immich:
   metrics:
