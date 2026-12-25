@@ -1,14 +1,25 @@
 # Liga de los Reinos
 
-Desde este directorio, con un registro accesible para ambos workers, sustituye el valor de IMAGE por tu ruta. Usa una etiqueta nueva por versión.
+El workflow `build-league-web` publica la imagen en GHCR al subir cambios de la aplicación o del propio workflow. También puedes ejecutarlo desde GitHub Actions. El manifiesto usa `ghcr.io/acardoco/khazadlab/league-web:main` para la web y las migraciones.
+
+Para el primer despliegue, espera a que termine el workflow en `main`. Desde este directorio, crea el namespace y los secretos. Para descargar la imagen privada, usa tu usuario de GitHub y un token con permiso `read:packages` y acceso al paquete.
 
 ```bash
-export IMAGE=registro.example.org/league-web:1
-docker build -t "$IMAGE" .
-docker push "$IMAGE"
 kubectl create namespace league
+read -rp 'Usuario de GitHub: ' GHCR_USER
+read -rsp 'Token de GHCR: ' GHCR_TOKEN
+echo
+kubectl -n league create secret docker-registry ghcr-creds --docker-server=ghcr.io --docker-username="$GHCR_USER" --docker-password="$GHCR_TOKEN"
+unset GHCR_TOKEN
 kubectl -n league create secret generic league --from-literal=SECRET_KEY="$(openssl rand -hex 48)" --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 32)"
-sed "s|league-web:1|$IMAGE|g" stack.yaml | kubectl apply -f -
+kubectl apply -f stack.yaml
+kubectl -n league rollout status deployment/league --timeout=180s
+```
+
+Para actualizar a una nueva imagen de `main` tras su publicación, reinicia el Deployment sin volver a crear los secretos.
+
+```bash
+kubectl -n league rollout restart deployment/league
 kubectl -n league rollout status deployment/league --timeout=180s
 ```
 
@@ -16,7 +27,31 @@ Las dos réplicas serializan las migraciones mediante un bloqueo de PostgreSQL. 
 
 Apunta liga.khazadlab.es a Traefik. La IP adicional de MetalLB sirve HTTP en la LAN. Usa siempre el dominio HTTPS para las cookies seguras. Para ejecutar las pruebas con una base de pruebas temporal, usa `kubectl -n league exec deployment/league -- python manage.py test`.
 
-La portada selecciona la competición 1. Para añadir campañas, incorpora un modo con su propio cálculo en league/services.py y su vista. Los resultados se expresan desde la perspectiva del jugador que los registra.
+La portada selecciona la competición 1 de Age of Sigmar. Los resultados se expresan desde la perspectiva del jugador que los registra.
+
+## StarCraft · Sector Sneaky
+
+En `/starcraft/` cada jugador se apunta con su cuenta habitual y recibe un color estable. Las migraciones `0011` a `0015` preparan la campaña sin ejecutar `launch`. Si ya hay partidas confirmadas, el último ganador de cada planeta empieza como dueño.
+
+Para cambiar un nombre, selecciona el planeta y abre **Editar nombre** en su ficha. El nombre visible admite hasta 30 caracteres y debe ser único. La URL y las partidas conservan el identificador original.
+
+En la demo, Andre tiene el permiso `league.change_planet`. Para concederlo en el homelab, sustituye `USUARIO` por el nombre de acceso de la persona que administrará los nombres y ejecuta una vez
+
+```bash
+kubectl -n league exec deployment/league -- python manage.py shell -c 'from django.contrib.auth.models import User, Permission; User.objects.get(username="USUARIO").user_permissions.add(Permission.objects.get(content_type__app_label="league", codename="change_planet"))'
+```
+
+La cuenta de acceso es común y la inscripción es independiente para cada juego. En **StarCraft → Editar perfil** puedes cambiar el nombre de campaña, la plantilla y el icono sin modificar Age of Sigmar. El nombre inicial se copia una vez del usuario de acceso. Los perfiles existentes empiezan con la plantilla Terran. Puedes subir un JPG, PNG o WebP de hasta 5 MB o recuperar el icono de tu plantilla.
+
+La ficha de cada planeta permite al dueño elegir entre el efecto del perfil, el radar Terran, las esporas Zerg y los cristales Protoss. Al cambiar de dueño se aplica la plantilla del nuevo jugador. El efecto es visual y puedes elegir las facciones de cada batalla por separado.
+
+En **StarCraft → Análisis** puedes ordenar la clasificación por planetas actuales o por victorias. Solo cuentan las partidas confirmadas de campaña, salvo que actives **Incluir partidas libres**. El porcentaje de victorias se calcula sobre todas las partidas del filtro, incluidos los empates. Los traspasos por abandono solo afectan al control del sector.
+
+- Cada pareja empieza con 1.000 minerales por jugador. En **Acuerdos** uno propone subir a 2.000 y el otro acepta. El cambio es permanente para esa pareja y solo afecta a partidas nuevas.
+- Los nueve planetas se pueden conquistar. Selecciona un planeta y lanza un desafío al dueño o, si es neutral, a quien quieras. Cada planeta admite un desafío activo. El retador puede retirarlo antes de que se acepte.
+- El dueño dispone de un mes natural para aceptar, hasta la misma hora de Madrid del mes siguiente o el último día si ese mes es más corto. Al vencer el plazo, el retador recibe el planeta por abandono. Si el planeta era neutral sigue libre. La web aplica los vencimientos al consultar el mapa, lanzar un desafío o responder, sin tareas programadas.
+- Tras aceptar ya no corre el plazo. Cualquiera de los dos registra la partida y el otro confirma o rechaza el resultado. Una victoria confirmada da el planeta al ganador. Un empate o una partida libre dejan el mapa igual.
+- Para probar ambos lados del desafío de Nix, alterna entre `/starcraft/?demo=Andre` y `/starcraft/?demo=Elena` en la demo.
 
 ## Temporada 2027
 

@@ -1,0 +1,10 @@
+<i class="globe" data-faction="{{ p.faction }}" aria-hidden="true">
+  <canvas width="160" height="160"></canvas>
+  {% if p.faction == "Terran" %}
+    <i class="radar"></i>
+  {% elif p.faction == "Zerg" %}
+    <i class="spores"></i>
+  {% elif p.faction == "Protoss" %}
+    <i class="crystals"></i>
+  {% endif %}
+</i>

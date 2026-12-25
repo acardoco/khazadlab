@@ -1,6 +1,9 @@
 {% extends "base.html" %}
+{% block title %}{% if galaxy %}StarCraft · Sector Sneaky{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block styles %}{% if galaxy %}{% include "sector_styles.html" %}{% endif %}{% endblock %}
 {% block content %}
 <section style="max-width:480px;margin:40px auto">
+{% if galaxy %}<small>StarCraft · Sector Sneaky</small>{% endif %}
 <h2>{% if signup %}Crear cuenta{% else %}Iniciar sesión{% endif %}</h2>
 <form method="post">{% csrf_token %}{{ form.as_p }}
 <button>{% if signup %}Registrarme{% else %}Entrar{% endif %}</button></form>

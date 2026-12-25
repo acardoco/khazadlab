@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="{{ faction }}">
+{% if faction == "Terran" %}
+  <rect width="100" height="100" fill="#08223b"/>
+  <path fill="#154871" d="M0 25 50 0l50 25v53L50 100 0 78z"/>
+  <path fill="#8ad9f8" d="M12 41 24 18 42 9h16l18 9 12 23v30L65 91H35L12 71z"/>
+  <path fill="#29537d" d="m15 43 15-18 20 7 20-7 15 18v22L66 82H34L15 65z"/>
+  <path fill="#081930" d="M17 38h66l-5 24-19 9H41l-19-9z"/>
+  <path fill="#f69736" d="M24 43h52l-5 13-21 7-21-7z"/>
+  <path fill="#ffe894" d="M26 44h36L30 53zm42 0h6l-4 9-14 3z"/>
+  <path fill="#447cac" d="M39 10h22l-5 16H44zM3 42h12v24H3zm82 0h12v24H85z"/>
+  <path fill="#071530" d="M32 91V76l9-10h18l9 10v15z"/>
+  <path stroke="#79ddff" stroke-width="4" d="M42 75v9m8-9v9m8-9v9"/>
+{% elif faction == "Zerg" %}
+  <rect width="100" height="100" fill="#220f38"/>
+  <path fill="#672061" d="M0 75 13 0l22 24L50 1l14 23L87 0l13 75-50 25z"/>
+  <path fill="#d682fa" d="M8 16 31 39 50 9l19 30 23-23-8 39-16 16-18 23-18-23-16-16z"/>
+  <path fill="#571872" d="m17 32 19 14 14-29 14 29 19-14-6 28-27 21-27-21z"/>
+  <path fill="#1a092d" d="m18 44 31 13 33-13-7 22-25 17-25-17z"/>
+  <path fill="#f5ff80" d="m25 52 19 9-5 5-10-4zm50 0-19 9 5 5 10-4z"/>
+  <path fill="#f4bdec" d="m12 54 19 17 10 20-20-16zm76 0L69 71 59 91l20-16zM50 24l5 23-5 7-5-7z"/>
+{% else %}
+  <rect width="100" height="100" fill="#0b1c34"/>
+  <path fill="#0c5364" d="M50 0 98 50 50 100 2 50z"/>
+  <path fill="#f8c46a" d="M4 13 34 31 50 5l16 26 30-18-12 44-34 40-34-40z"/>
+  <path fill="#985322" d="M9 21 41 47 50 10l9 37 32-26-20 45-21 27-21-27z"/>
+  <path fill="#0a1f37" d="m15 30 35 23 35-23-20 36-15 26-15-26z"/>
+  <path fill="#6df8ff" d="m22 40 22 17-6 3zM78 40 56 57l6 3zM50 17l8 17-8 16-8-16z"/>
+  <path fill="#fff3b1" d="M50 53 44 63l6 26 6-26zM6 17 18 51l14 11zm88 0L82 51 68 62z"/>
+{% endif %}
+</svg>

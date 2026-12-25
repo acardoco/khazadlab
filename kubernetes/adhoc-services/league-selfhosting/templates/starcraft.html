@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}StarCraft · Sector Sneaky{% endblock %}
+{% block styles %}{% include "sector_styles.html" %}{% endblock %}
+{% block content %}
+<header class="sector-title">
+  <div><small>StarCraft &nbsp; / &nbsp; Campaña galáctica</small><h1>Sector Sneaky</h1></div>
+  <div class="territories" aria-label="Planetas por jugador">
+    {% for player, count in ranking %}
+    <div style="--hue:{{ player.color }}"><span>{{ player }}</span><strong>{{ count }}</strong> / {{ planets|length }}</div>
+    {% endfor %}
+  </div>
+</header>
+<div class="sector-grid">
+  <div class="chart">
+    <div class="chart-head"><h2>Mapa galáctico</h2><span>◉ &nbsp;En disputa · {{ active_count }}</span></div>
+    <div class="space">
+      <canvas id="stars" aria-hidden="true"></canvas>
+      <div class="systems">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M16 21 45 14 80 21 85 51 77 80 52 75 20 80 13 51Z M16 21 49 45 80 21 M13 51 49 45 85 51 M20 80 49 45 77 80 M45 14 49 45 52 75"/>
+        </svg>
+        {% for p in planets %}
+        <button type="button" class="world{% if p.duel %} contested{% endif %}" aria-controls="planet-info"
+                style="--hue:{{ p.owner.color|default:'#b0bdcf' }}" data-name="{{ p.name }}"
+                data-owner="{{ p.owner|default:'' }}" data-count="{{ p.count }}" aria-pressed="false">
+          {% include "globe.html" %}
+          {% if p.owner %}<img class="insignia" src="{% url 'sc-icon' p.owner.pk %}" alt="" title="{{ p.owner }} · {{ p.faction }}">{% endif %}
+          <span title="{{ p.label }}">{{ p.label }}</span><em>{{ p.owner|default:"Neutral" }}</em>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="chart-foot">
+      <span id="intel" aria-live="polite">Elige un planeta para lanzar un desafío.</span>
+      {% if commander and agreements %}<button type="button" class="ghost" id="free">Partida libre</button>{% endif %}
+    </div>
+  </div>
+  <section id="registro" data-selected="{{ selected }}" data-report="{{ battle_form.is_bound|yesno:'yes,no' }}">
+    {% if error %}<p class="errorlist" role="alert">{{ error }}</p>{% endif %}
+    {% if commander and agreements %}
+    <div class="heading" id="desafios">
+      <h2>Desafíos</h2><a class="pilot" href="{% url 'sc-profile' %}" style="--hue:{{ commander.color }}">Editar perfil</a>
+    </div>
+    <label for="destination">Destino</label>
+    <select id="destination">
+      <option value="">Elige un planeta</option>
+      {% for p in planets %}<option value="{{ p.name }}">{{ p.label }} · {{ p.owner|default:"Neutral" }}</option>{% endfor %}
+      <option value="free">Partida libre</option>
+    </select>
+    {% endif %}
+    <div id="planet-info">
+      {% for p in planets %}{% include "planet.html" %}{% endfor %}
+    </div>
+    {% if not commander %}
+    <h2>Participa en la campaña</h2>
+    <p>Conquista planetas con tu propio color. Puedes elegir una facción distinta en cada batalla.</p>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'sc-join' %}">{% csrf_token %}<button>Unirme a la campaña</button></form>
+    {% else %}<a class="button" href="/login/?next=/starcraft/">Entrar para jugar</a>{% endif %}
+    {% elif not agreements %}
+    <h2>Ya estás en la campaña</h2><p>En cuanto se apunte otro jugador podréis lanzar desafíos.</p>
+    {% else %}
+    {% for p in planets %}
+    {% with duel=p.duel %}
+    <div class="mission" data-planet="{{ p.name }}" hidden>
+      {% if duel %}
+      {% if duel.status == "waiting" %}
+      <p class="muted">
+      {% if p.owner %}Si {{ duel.defender }} no acepta, el planeta pasará a {{ duel.challenger }}.{% else %}Si {{ duel.defender }} no acepta, el planeta seguirá neutral.{% endif %}</p>
+      <form class="inline" method="post" action="{% url 'sc-answer' duel.pk %}">{% csrf_token %}
+        {% if commander == duel.defender %}
+        <button name="action" value="accept">Aceptar desafío</button>
+        {% if not p.owner %}<button name="action" value="decline" class="ghost">Rechazar</button>{% endif %}
+        {% elif commander == duel.challenger %}<button name="action" value="withdraw" class="ghost">Retirar desafío</button>
+        {% endif %}
+      </form>
+      {% elif duel.battle %}
+      {% if p.rival %}<a href="#pendientes">Ver partida pendiente</a>{% endif %}
+      {% elif p.rival %}<span data-duel="{{ duel.pk }}" data-rival="{{ p.rival.pk }}"></span>
+      {% endif %}
+      {% elif p.owner == commander %}
+      <p>Controlas {{ p.label }}. Para conquistarlo, otro jugador tendrá que desafiarte y ganar.</p>
+      {% else %}
+      <form method="post" action="{% url 'sc-challenge' %}">{% csrf_token %}
+        <input type="hidden" name="planet" value="{{ p.name }}">
+        {% if p.owner %}
+        <input type="hidden" name="defender" value="{{ p.owner.pk }}">
+        <p>Para conquistar {{ p.label }} debes vencer a <strong style="color:{{ p.owner.color }}">{{ p.owner }}</strong>.</p>
+        <p class="muted">Si no acepta en un mes, el planeta será tuyo.</p>
+        {% else %}
+        <p>Planeta neutral. El ganador de la batalla se quedará con {{ p.label }}.</p>
+        <label>Rival<select name="defender" required>
+          <option value="">Elige rival</option>
+          {% for a in agreements %}<option value="{{ a.player.pk }}">{{ a.player }}</option>{% endfor %}
+        </select></label>
+        {% endif %}
+        <button>Lanzar desafío</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endwith %}
+    {% endfor %}
+    <div id="report" hidden>
+      <div class="heading"><h2>Registrar partida</h2><a href="#acuerdos" id="cap"></a></div>
+      <form method="post" id="battle" action="{% url 'sc-report' %}#registro">
+        {% csrf_token %}{{ battle_form.non_field_errors }}
+        <input type="hidden" name="planet"><input type="hidden" name="challenge">
+        {% for field in battle_form %}
+        <div class="field {{ field.name }}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+        {% endfor %}
+        <button>Enviar al rival</button>
+      </form>
+    </div>
+    <div id="inbox">
+      <p class="muted">Elige un planeta del mapa para disputarlo o juega una partida libre sin cambiar el mapa.</p>
+      <h3>Mis desafíos</h3>
+      {% for p in planets %}{% if p.rival %}
+      <button type="button" class="dispatch" data-name="{{ p.name }}" style="--hue:{{ p.rival.color }}">
+        <strong>{{ p.label }} · {{ p.rival }} ↗</strong>
+        <span>{% if p.duel.status == "accepted" %}{% if p.duel.battle %}Resultado pendiente{% else %}Registrar resultado{% endif %}
+        {% elif p.duel.defender == commander %}Aceptar antes del {{ p.duel.deadline|date:"j M, H:i" }}
+        {% else %}Esperando respuesta · {{ p.duel.deadline|date:"j M" }}{% endif %}</span>
+      </button>
+      {% endif %}{% endfor %}
+      <p class="muted empty">No tienes desafíos en curso.</p>
+      <button type="button" class="ghost" data-name="free">Registrar partida libre</button>
+    </div>
+    <button id="back" class="ghost" type="button" data-name="" hidden>← Mis desafíos</button>
+    {% endif %}
+    <details><summary>Cómo se juega</summary>
+      <p>Un desafío por planeta. En los neutrales eliges rival. En los ocupados debes vencer al dueño. El rival confirma el resultado y un empate deja todo igual.</p>
+      <p>Si el dueño no acepta en un mes natural, el retador se queda el planeta. Al aceptar se detiene el plazo. Las invitaciones neutrales caducan sin conquista.</p>
+      <p>Empezáis con 1.000 minerales cada uno. Cuando los dos aceptéis pasar a 2.000, el nuevo límite se mantendrá para vuestra pareja.</p>
+    </details>
+  </section>
+</div>
+{% if pending %}
+<section id="pendientes"><h2>Por confirmar</h2>
+  {% for game in pending %}
+  <div class="log-row">
+    {% include "battle.html" %}
+    {% if game.opponent == commander %}
+    <form class="inline" method="post" action="{% url 'sc-resolve' game.pk %}">{% csrf_token %}
+      <button name="action" value="accept">Confirmar</button>
+      <button class="ghost" name="action" value="reject">Rechazar</button>
+    </form>
+    {% else %}<span class="muted">Esperando a {{ game.opponent }}</span>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+<div class="sector-grid lower">
+  <section id="historial">
+    <div class="heading"><h2>Historial de batallas</h2><small>{{ history|length }} confirmada{{ history|length|pluralize }}</small></div>
+    {% for duel in forfeits %}
+    <div class="log-row">{{ duel.deadline|date:"j M" }} · {{ duel.defender }} no aceptó a tiempo. {{ duel.challenger }} recibe {{ duel.planet_label }} por abandono.</div>
+    {% endfor %}
+    {% for game in history %}<div class="log-row">{% include "battle.html" %}</div>
+    {% empty %}<p class="muted">Aquí aparecerá la primera batalla confirmada.</p>{% endfor %}
+  </section>
+  {% if commander %}
+  <section id="acuerdos">
+    <h2>Acuerdos de minerales</h2>
+    <p class="muted">Cada pareja empieza con 1.000. El paso a 2.000 es permanente y requiere dos votos.</p>
+    {% for agreement in agreements %}
+    <div class="agreement" data-player="{{ agreement.player.pk }}" data-limit="{{ agreement.limit }}">
+      <strong style="color:{{ agreement.player.color }}">{{ agreement.player }}</strong>
+      {% if agreement.limit == 2000 %}<span>2.000 acordados</span>
+      {% elif agreement.sent %}<span class="muted">Pendiente del rival</span>
+      {% else %}
+      <form method="post" action="{% url 'sc-agree' agreement.player.pk %}">{% csrf_token %}
+        <button {% if not agreement.received %}class="ghost"{% endif %}>{% if agreement.received %}Aceptar{% else %}Proponer{% endif %} 2.000</button>
+      </form>
+      {% endif %}
+    </div>
+    {% empty %}Aún no hay rivales.{% endfor %}
+  </section>
+  {% endif %}
+</div>
+{% include "sector_script.html" %}
+{% endblock %}

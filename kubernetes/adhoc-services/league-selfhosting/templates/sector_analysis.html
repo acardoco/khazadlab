@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Análisis · Sector Sneaky{% endblock %}
+{% block styles %}
+{% include "sector_styles.html" %}
+<style>
+.switch{display:flex;gap:3px;padding:4px;background:#060f1c;border:1px solid var(--line);border-radius:9px}
+.switch a{padding:7px 12px;border-radius:6px;color:var(--muted);font-size:14px;text-decoration:none}
+.switch a[aria-current]{background:#183952;color:#a6f1ff}
+.highlights,.stats-grid{display:grid;gap:18px}
+.highlights{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:18px}
+.highlights section{display:flex;align-items:center;gap:18px;background:linear-gradient(110deg,#122942,#0b1728)}
+.highlights svg{width:46px;height:46px;stroke:var(--gold);stroke-width:1.5;fill:none;flex:none}
+.highlights strong{font-size:clamp(28px,3vw,42px);line-height:1;margin-left:auto}
+.leaders{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
+.leaders span,.stat-player{display:flex;align-items:center;gap:9px;overflow-wrap:anywhere;font-weight:600}
+.leaders span{color:var(--hue);font-size:18px}
+.stats-grid{grid-template-columns:minmax(0,2fr) minmax(316px,1fr);align-items:start}
+.stats-grid h2{margin-bottom:0}
+.stats-grid .heading{margin-bottom:12px}
+.stats-grid .muted{margin:10px 0 0}
+.standings th,.standings td{text-align:center;padding:15px 6px}
+.standings th{color:var(--muted)}
+.standings th:nth-child(2){text-align:left}
+.standings td:last-child{color:inherit}
+.standings td:nth-child(2){max-width:180px}
+.standings .focus{color:var(--gold);font-weight:700;background:#64ddff0a}
+.standings td:first-child{color:var(--muted)}
+.results{margin:6px auto 0;display:flex;gap:2px;height:5px;border-radius:3px;background:#ffffff0b;max-width:80px;overflow:hidden}
+.win{background:#5adfbc}.draw{background:#92a6c2}.loss{background:#ff8390}
+.legend{display:flex;gap:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.control{display:flex;gap:4px;margin:18px 0 6px}
+.control i{flex:1;background:var(--hue);height:12px;border-radius:3px}
+.holdings{display:grid;grid-template-columns:minmax(76px,1fr) 2fr;gap:6px 12px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.holdings strong{color:var(--hue);font-size:14px}
+.holdings a{display:inline-block;font-size:14px;margin-right:8px;color:#e3edf6;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#91adca7a}
+.holdings a:hover{color:var(--gold)}
+.short{display:none}
+@media(max-width:1100px){.stats-grid{grid-template-columns:100%}}
+@media(max-width:740px){
+ .highlights{grid-template-columns:100%;gap:10px}.highlights section{gap:12px;padding:14px}
+ .leaders span{font-size:15px}.leaders .insignia{width:25px}.highlights svg{width:32px}
+ .switch a{padding:7px 10px;font-size:13px}.standing-panel{padding:12px}
+ .standings th,.standings td{font-size:13px;padding:12px 3px}
+ .standings .insignia{width:23px}.stat-player{gap:4px}
+ .standings td:nth-child(2){max-width:24vw}
+ .full{display:none}.short{display:inline}
+}
+@media(max-width:410px){.standings .insignia,.standings tr>:first-child{display:none}}
+</style>
+{% endblock %}
+{% block content %}
+<header class="sector-title">
+  <div><small>StarCraft &nbsp; / &nbsp; Sector Sneaky</small><h1>Análisis de campaña</h1></div>
+  <div class="switch" aria-label="Tipo de partida">
+    <a href="?orden={{ order }}" {% if not include_free %}aria-current="true"{% endif %}>Solo campaña</a>
+    <a href="?orden={{ order }}&amp;libres=1" {% if include_free %}aria-current="true"{% endif %}>Incluir partidas libres</a>
+  </div>
+</header>
+<div class="highlights">
+  <section>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11"/><ellipse cx="16" cy="16" rx="16" ry="4" transform="rotate(-32 16 16)"/></svg>
+    <div><small>Más planetas</small>
+      <div class="leaders">{% for row in planet_leaders %}<span style="--hue:{{ row.player.color }}"><img class="insignia" src="{% url 'sc-icon' row.player.pk %}" alt="">{{ row.player }}</span>{% empty %}Sin conquistas{% endfor %}</div>
+    </div>
+    <strong>{{ planet_leaders.0.planets|default:0 }}</strong>
+  </section>
+  <section>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v6q0 10-8 10T8 10ZM8 7H3q0 8 7 8M24 7h5q0 8-7 8M16 20v7M9 28h14"/></svg>
+    <div><small>Más victorias</small>
+      <div class="leaders">{% for row in win_leaders %}<span style="--hue:{{ row.player.color }}"><img class="insignia" src="{% url 'sc-icon' row.player.pk %}" alt="">{{ row.player }}</span>{% empty %}Sin victorias{% endfor %}</div>
+    </div>
+    <strong>{{ win_leaders.0.wins|default:0 }}</strong>
+  </section>
+</div>
+<div class="stats-grid">
+  <section class="standing-panel">
+    <div class="heading">
+      <h2>Clasificación</h2>
+      <div class="switch" aria-label="Ordenar por">
+        <a href="?orden=planetas{% if include_free %}&amp;libres=1{% endif %}" {% if order == "planetas" %}aria-current="true"{% endif %}>Por planetas</a>
+        <a href="?orden=victorias{% if include_free %}&amp;libres=1{% endif %}" {% if order == "victorias" %}aria-current="true"{% endif %}>Por victorias</a>
+      </div>
+    </div>
+    <table class="standings">
+      <thead><tr>
+        <th>#</th><th>Jugador</th>
+        <th {% if order == "planetas" %}class="focus" aria-sort="descending"{% endif %}>Planetas</th>
+        <th><span class="full">Partidas</span><abbr class="short" title="Partidas">PJ</abbr></th>
+        <th {% if order == "victorias" %}class="focus" aria-sort="descending"{% endif %}><abbr title="Victorias">V</abbr></th>
+        <th><abbr title="Empates">E</abbr></th><th><abbr title="Derrotas">D</abbr></th>
+        <th><span class="full">% victorias</span><abbr class="short" title="Porcentaje de victorias">% V</abbr></th>
+      </tr></thead>
+      <tbody>
+      {% for row in rows %}
+      <tr style="--hue:{{ row.player.color }}">
+        <td>{{ row.rank }}</td>
+        <td><div class="stat-player"><img class="insignia" src="{% url 'sc-icon' row.player.pk %}" alt="">{{ row.player }}</div></td>
+        <td {% if order == "planetas" %}class="focus"{% endif %}>{{ row.planets }}</td>
+        <td>{{ row.played }}</td>
+        <td {% if order == "victorias" %}class="focus"{% endif %}>{{ row.wins }}</td>
+        <td>{{ row.draws }}</td><td>{{ row.losses }}</td>
+        <td>{% if row.played %}{{ row.rate }} %
+          <div class="results" aria-hidden="true">
+            {% if row.wins %}<i class="win" style="flex:{{ row.wins }}"></i>{% endif %}
+            {% if row.draws %}<i class="draw" style="flex:{{ row.draws }}"></i>{% endif %}
+            {% if row.losses %}<i class="loss" style="flex:{{ row.losses }}"></i>{% endif %}
+          </div>{% else %}—{% endif %}
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="8">Aún no se ha inscrito ningún jugador.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <div class="legend muted"><span><i class="win"></i>Victorias</span><span><i class="draw"></i>Empates</span><span><i class="loss"></i>Derrotas</span></div>
+    <p class="muted">{{ played }} partida{{ played|pluralize }} confirmada{{ played|pluralize }}. Las conquistas por abandono no cuentan como victorias.</p>
+  </section>
+  <section>
+    <div class="heading"><h2>Control del sector</h2><strong>{{ controlled }} / {{ total }}</strong></div>
+    <div class="control" aria-hidden="true">
+      {% for row in rows %}{% for name in row.worlds %}<i style="--hue:{{ row.player.color }}"></i>{% endfor %}{% endfor %}
+      {% for name in neutral %}<i style="--hue:#42536a"></i>{% endfor %}
+    </div>
+    {% for row in rows %}{% if row.worlds %}
+    <div class="holdings" style="--hue:{{ row.player.color }}">
+      <strong>{{ row.player }}</strong>
+      <div>{% for world in row.worlds %}<a href="{% url 'galaxy' %}?planeta={{ world.name|urlencode }}#registro">{{ world.label }}</a>{% endfor %}</div>
+    </div>
+    {% endif %}{% endfor %}
+    {% if neutral %}
+    <div class="holdings"><strong>Neutral{{ neutral|length|pluralize:"es" }}</strong>
+      <div>{% for world in neutral %}<a href="{% url 'galaxy' %}?planeta={{ world.name|urlencode }}#registro">{{ world.label }}</a>{% endfor %}</div>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

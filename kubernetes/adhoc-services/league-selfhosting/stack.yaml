@@ -65,9 +65,12 @@ spec:
     metadata:
       labels: {app: league}
     spec:
+      imagePullSecrets:
+        - name: ghcr-creds
       initContainers:
         - name: migrate
-          image: league-web:1
+          image: ghcr.io/acardoco/khazadlab/league-web:main
+          imagePullPolicy: Always
           command: [python, migrate.py]
           envFrom:
             - secretRef: {name: league}
@@ -76,7 +79,8 @@ spec:
             limits: {cpu: 500m, memory: 256Mi}
       containers:
         - name: web
-          image: league-web:1
+          image: ghcr.io/acardoco/khazadlab/league-web:main
+          imagePullPolicy: Always
           envFrom:
             - secretRef: {name: league}
           resources:

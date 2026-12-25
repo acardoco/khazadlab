@@ -2,15 +2,32 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liga de los Reinos · Khazadlab</title>
+<title>{% block title %}Liga de los Reinos{% endblock %} · Khazadlab</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--gold:#edc789;--line:#cfa97238;--muted:#bcbebc}
 body{margin:auto;padding:0 4% 4rem;max-width:1360px;background:radial-gradient(ellipse at 60% 0,#223037,transparent 58rem),#0e1216;color:#f5eee1;font:16px/1.5 system-ui;min-height:100vh}
 nav,form.inline,.heading{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-nav{padding:18px 0;gap:clamp(12px,2vw,32px);font-size:15px}
-nav a:first-child{margin-right:auto;font:bold 17px Georgia;letter-spacing:3px;color:var(--gold)}
+nav{font-size:15px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0}
+.brand{font:bold 17px Georgia;letter-spacing:3px;color:var(--gold);text-decoration:none;white-space:nowrap}
 nav a{color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.games{display:flex;gap:6px;padding:4px;background:#050b1277;border:1px solid #ffffff24;border-radius:12px}
+.game{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;color:#b5c3cf;border:1px solid transparent;border-radius:8px;padding:8px 18px}
+.game svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.game[aria-current]{color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent);border-color:var(--line)}
+.game:hover,.campaign-nav a:hover{text-decoration:none;color:white}
+.account{justify-content:end;flex-wrap:nowrap;min-width:0}
+.account .profile-link{min-width:0}
+.campaign-nav{gap:clamp(20px,3vw,42px);border-block:1px solid var(--line);margin-bottom:10px}
+.campaign-nav small{padding-right:26px;border-right:1px solid var(--line)}
+.campaign-nav a{padding:13px 0 11px;color:var(--muted);font-weight:600;border-bottom:2px solid transparent}
+.campaign-nav a[aria-current]{color:var(--gold);border-color:currentColor}
+@media(max-width:840px){
+ .topbar{flex-wrap:wrap;gap:12px}.games{order:3;width:100%}.game{flex:1;padding:8px 0}
+ .account{max-width:65%;margin-left:auto}.campaign-nav small{display:none}
+ .campaign-nav{gap:4px 20px;justify-content:center}
+}
 a,small,th,td:last-child{color:var(--gold)}
 a:hover{color:white;text-decoration:underline}
 h1,h2{font-family:Georgia,serif;font-weight:400;margin:0 0 16px;line-height:1.12;overflow-wrap:anywhere}
@@ -77,7 +94,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b9e9d8}
 .pairs .open{color:#8fddc1}
 @media(max-width:1030px){.board{display:block}}
 @media(max-width:740px){
- main{display:block}nav{font-size:14px;padding:12px 0}nav a:first-child{width:100%}
+ main{display:block}nav{font-size:14px}
  .hero{min-height:200px}.hero:before{background:linear-gradient(90deg,#0b1118ed,#0b111850)}
  .frame.compact{padding:6px;min-height:68px}.compact strong{font-size:16px}
  .compact .caption{font-size:11px}.rank{font-size:13px}.rank td,.rank th{padding:5px 2px}
@@ -86,13 +103,50 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b9e9d8}
 .avatar{width:52px;aspect-ratio:1;object-fit:contain;background:#101719;border-radius:22%;border:2px solid #e6c382;box-shadow:0 2px 6px #0007;flex:none;margin-right:12px}
 .large .avatar{width:clamp(54px,9vw,100px)}.compact .avatar,.profile-link .avatar{width:34px;margin-right:7px}
 .profile-link{display:flex;align-items:center}.frame>div{min-width:0}input[type=checkbox]{width:auto;accent-color:var(--gold)}
-@media(max-width:600px){.compact .avatar{width:25px}.frame.large{padding:16px}}
-</style></head>
+@media(max-width:600px){
+ .compact .avatar{width:25px}.frame.large{padding:16px}
+ .brand{font-size:13px;letter-spacing:1px}.account{gap:9px;font-size:13px}
+ .account button,.account .button{font-size:13px;padding:6px 9px}
+ .campaign-nav{font-size:13px;gap:0 12px;justify-content:space-evenly}
+}
+</style>{% block styles %}{% endblock %}</head>
 <body>
-<nav><a href="/">♜ KHAZADLAB</a><a href="/">Liga</a><a href="/calendario/">Calendario</a><a href="/analisis/">Análisis</a><a href="/listas/">Unidades</a>
-{% if user.is_authenticated %}{% photo_url user as avatar %}<a class="profile-link" href="/perfil/">{% if avatar %}<img class="avatar" src="{{ avatar }}" alt="">{% endif %}{{ user.username }} · Perfil</a>
-<form method="post" action="/logout/">{% csrf_token %}<button>Salir</button></form>
-{% else %}<a href="/login/">Entrar</a><a class="button" href="/registro/">Crear cuenta</a>{% endif %}
+<div class="topbar">
+<a class="brand" href="/">♜ KHAZADLAB</a>
+<nav class="games" aria-label="Cambiar de juego">
+<a class="game" href="/" {% if not galaxy %}aria-current="true"{% endif %}>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M12 6v12M8 10h8"/></svg>
+  Age of Sigmar</a>
+<a class="game" href="{% url 'galaxy' %}" {% if galaxy %}aria-current="true"{% endif %}>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-32 12 12)"/></svg>
+  StarCraft</a>
+</nav>
+<nav class="account" aria-label="Cuenta">
+{% if user.is_authenticated %}
+{% if galaxy %}
+{% if commander %}<a class="profile-link" href="{% url 'sc-profile' %}"><img class="insignia" style="--hue:{{ commander.color }}" src="{% url 'sc-icon' commander.pk %}" alt="">{{ commander }} · Perfil</a>{% endif %}
+{% else %}
+{% photo_url user as avatar %}<a class="profile-link" href="/perfil/">{% if avatar %}<img class="avatar" src="{{ avatar }}" alt="">{% endif %}{{ user.username }} · Perfil</a>
+{% endif %}
+<form method="post" action="/logout/">{% csrf_token %}{% if galaxy %}<input type="hidden" name="next" value="/starcraft/">{% endif %}<button>Salir</button></form>
+{% else %}<a href="/login/{% if galaxy %}?next=/starcraft/{% endif %}">Entrar</a><a class="button" href="/registro/{% if galaxy %}?next=/starcraft/{% endif %}">Crear cuenta</a>{% endif %}
+</nav>
+</div>
+<nav class="campaign-nav" aria-label="{% if galaxy %}StarCraft{% else %}Age of Sigmar{% endif %}">
+{% if galaxy %}
+  <small>Sector Sneaky</small>
+  <a href="{% url 'galaxy' %}" {% if request.path == '/starcraft/' %}aria-current="page"{% endif %}>Mapa</a>
+  <a href="{% url 'sc-analysis' %}" {% if request.path == '/starcraft/analisis/' %}aria-current="page"{% endif %}>Análisis</a>
+  <a href="/starcraft/#historial">Historial</a>
+  {% if commander %}<a href="/starcraft/#acuerdos">Acuerdos</a>{% endif %}
+  {% if pending %}<a href="#pendientes">Pendientes ({{ pending|length }})</a>{% endif %}
+{% else %}
+  <small>Liga de los Reinos</small>
+  <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Liga</a>
+  <a href="/calendario/" {% if request.path == '/calendario/' %}aria-current="page"{% endif %}>Calendario</a>
+  <a href="/analisis/" {% if request.path == '/analisis/' %}aria-current="page"{% endif %}>Análisis</a>
+  <a href="/listas/" {% if request.path == '/listas/' %}aria-current="page"{% endif %}>Unidades</a>
+{% endif %}
 </nav>
 {% block content %}{% endblock %}
-{% include "factions.html" %}</body></html>
+{% if not galaxy %}{% include "factions.html" %}{% endif %}</body></html>

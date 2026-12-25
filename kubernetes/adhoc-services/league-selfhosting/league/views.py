@@ -1,12 +1,11 @@
-from io import BytesIO
-
-from PIL import Image, ImageOps
+from .portraits import PortraitField
 from django.contrib.auth.models import User
 from .armies import ICONS, unit_stats, FACTIONS
 from .models import Profile
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.views import LoginView
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -84,12 +83,22 @@ def home(request, form=None):
     })
 
 
+class SignIn(LoginView):
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["galaxy"] = self.get_redirect_url().startswith("/starcraft/")
+        return context
+
+
 def register(request):
     form = UserCreationForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
         form.save()
+        if request.GET.get("next") == "/starcraft/":
+            return redirect("/login/?next=/starcraft/")
         return redirect("/login/")
-    return render(request, "registration/login.html", {"form": form, "signup": True})
+    return render(request, "registration/login.html", {
+        "form": form, "signup": True, "galaxy": request.GET.get("next") == "/starcraft/"})
 
 
 @login_required
@@ -189,30 +198,11 @@ def analysis(request):
 
 
 class ProfileForm(forms.ModelForm):
-    photo = forms.FileField(
+    photo = PortraitField(
         label="Foto de jugador", required=False,
         help_text="JPG, PNG o WebP de hasta 5 MB. La foto se ajusta al marco de tu perfil público.",
         widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
     remove_photo = forms.BooleanField(label="Quitar foto", required=False)
-
-    def clean_photo(self):
-        upload = self.cleaned_data["photo"]
-        if not upload:
-            return None
-        if upload.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("Elige una imagen de hasta 5 MB.")
-        try:
-            with Image.open(upload, formats=["JPEG", "PNG", "WEBP"]) as image:
-                if image.width * image.height > 20000000:
-                    raise forms.ValidationError("Elige una imagen de hasta 20 megapíxeles.")
-                image.thumbnail((600, 600))
-                portrait = ImageOps.pad(ImageOps.exif_transpose(image).convert("RGB"),
-                                        (160, 160), color="#101719")
-                output = BytesIO()
-                portrait.save(output, "JPEG", quality=88)
-                return output.getvalue()
-        except (OSError, ValueError, Image.DecompressionBombError) as error:
-            raise forms.ValidationError("Elige una foto JPG, PNG o WebP válida.") from error
 
     faction = forms.ChoiceField(label="Facción habitual", choices=FACTIONS, required=False)
 

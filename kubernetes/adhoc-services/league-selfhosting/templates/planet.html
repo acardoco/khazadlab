@@ -1,0 +1,64 @@
+<article class="planet-card" data-planet="{{ p.name }}" style="--hue:{{ p.owner.color|default:'#b0bdcf' }}" hidden>
+  <div class="planet-title">
+    {% include "globe.html" %}
+    <div>
+      <h2>{{ p.label }}</h2>
+      <span>Dueño actual · <strong>{{ p.owner|default:"Sin dueño" }}</strong></span>
+      {% if p.owner %}<div class="muted">{{ p.faction }}</div>{% endif %}
+    </div>
+    {% if p.owner %}<img class="insignia" src="{% url 'sc-icon' p.owner.pk %}" alt="Icono de {{ p.owner }}">{% endif %}
+  </div>
+  <div class="planet-stats">
+    <span><b>{{ p.count }}</b> batalla{{ p.count|pluralize }}</span>
+    <span><b>{{ p.players }}</b> jugador{{ p.players|pluralize:"es" }}</span>
+  </div>
+  {% if perms.league.change_planet %}
+  <details class="rename">
+    <summary>Editar nombre</summary>
+    <form method="post" class="planet-faction" action="{% url 'sc-rename' p.name %}">
+      {% csrf_token %}
+      <label>Nombre del planeta<input name="display_name" required maxlength="30" value="{{ p.label }}"></label>
+      <button class="ghost">Guardar</button>
+    </form>
+  </details>
+  {% endif %}
+  {% if p.owner and p.owner == commander %}
+  <form method="post" class="planet-faction" action="{% url 'sc-faction' p.name %}">
+    {% csrf_token %}
+    <label>Facción del planeta
+      <select name="faction">
+        <option value="">Mi perfil · {{ commander.faction }}</option>
+        {% for value, label in factions %}<option value="{{ value }}" {% if p.override == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="ghost">Guardar</button>
+  </form>
+  {% endif %}
+  {% if p.events %}
+  <div class="planet-history" role="region" aria-label="Historial de {{ p.label }}" tabindex="0">
+    {% for event in p.events %}
+    {% if event.game %}
+    {% with game=event.game %}
+    <details>
+      <summary>
+        <span>{{ game.reporter }} vs. {{ game.opponent }}</span>
+        <time datetime="{{ event.date|date:'c' }}">{{ event.date|date:"j M Y" }}</time>
+        {% if game.winner %}<strong style="color:{{ game.winner.color }}">Gana {{ game.winner }}</strong>{% else %}<strong>Empate</strong>{% endif %}
+      </summary>
+      <div>{{ game.reporter }} · {{ game.faction }} · {{ game.minerals }} minerales</div>
+      <div>{{ game.opponent }} · {{ game.rival_faction }} · {{ game.rival_minerals }} minerales</div>
+    </details>
+    {% endwith %}
+    {% else %}
+    <p>{{ event.date|date:"j M Y" }} · {{ event.transfer.challenger }} recibe el planeta por abandono de {{ event.transfer.defender }}.</p>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">Aún no se han disputado batallas en este planeta.</p>{% endif %}
+  {% if p.duel %}
+  <div class="duel-status">
+    <strong>{{ p.duel.challenger }} desafía a {{ p.duel.defender }}</strong>
+    <div class="muted">{% if p.duel.status == "waiting" %}Plazo hasta el {{ p.duel.deadline|date:"j M Y, H:i" }}{% elif p.duel.battle %}Resultado pendiente de confirmación{% else %}Batalla en curso{% endif %}</div>
+  </div>
+  {% endif %}
+</article>

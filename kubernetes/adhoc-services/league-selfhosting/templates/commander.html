@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Perfil de StarCraft{% endblock %}
+{% block styles %}
+{% include "sector_styles.html" %}
+<style>
+.commander-editor{max-width:680px;margin:32px auto}
+.commander-editor h1{font-size:32px}
+.commander-editor fieldset{margin:22px 0;padding:0;border:0;min-width:0}
+.commander-editor legend{font-weight:600;margin-bottom:12px}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.presets label{display:grid;justify-items:center;gap:8px;cursor:pointer;background:#08121f;border:1px solid var(--line);border-radius:10px;padding:14px 4px;color:var(--hue)}
+.presets label:has(:checked){border-color:var(--hue);box-shadow:inset 0 0 18px color-mix(in srgb,var(--hue) 16%,transparent)}
+.presets input{width:auto;margin:0;accent-color:var(--hue)}
+.presets svg{width:min(90%,90px);border-radius:50%}
+.icon-row{display:flex;align-items:center;gap:16px;margin:12px 0}
+.icon-row .insignia{width:72px}
+.icon-row label{flex:1;min-width:0}
+.commander-editor .inline{display:flex;align-items:center;gap:20px;margin-top:24px}
+</style>
+{% endblock %}
+{% block content %}
+<section class="commander-editor" style="--hue:{{ commander.color }}">
+  <small>StarCraft · Sector Sneaky</small>
+  <h1>Editar perfil</h1>
+  <p class="muted">Estos cambios solo se aplican a StarCraft. Conservas tu nombre de acceso y tu perfil de Age of Sigmar.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}{{ editor.non_field_errors }}
+    <label for="id_callsign">Nombre en la campaña</label>
+    {{ editor.callsign }}{{ editor.callsign.errors }}
+    <fieldset>
+      <legend>Elige tu plantilla</legend>
+      <div class="presets">
+        {% for faction, label in factions %}
+        <label class="{{ faction }}">
+          {% include "commander_icon.svg" %}
+          {{ label }}
+          <input type="radio" name="faction" value="{{ faction }}" required {% if editor.faction.value == faction %}checked{% endif %}>
+        </label>
+        {% endfor %}
+      </div>
+      {{ editor.faction.errors }}
+      <p class="muted">La plantilla define tu icono y el efecto de tus planetas. Puedes ajustar la facción de cada planeta desde su ficha.</p>
+    </fieldset>
+    <h2>Icono personalizado</h2>
+    <div class="icon-row">
+      <img class="insignia" id="portrait" src="{% url 'sc-icon' commander.pk %}" alt="Icono actual">
+      <label>Subir imagen · JPG, PNG o WebP de hasta 5 MB{{ editor.photo }}</label>
+    </div>
+    {{ editor.photo.errors }}
+    {% if has_icon %}<label>{{ editor.remove_photo }} Volver al icono de la plantilla</label>{% endif %}
+    <div class="inline"><button>Guardar perfil</button><a href="{% url 'galaxy' %}">Cancelar</a></div>
+  </form>
+</section>
+<script>
+(() => {
+  const form = document.querySelector('.commander-editor form')
+  const icon = document.getElementById('portrait')
+  const current = icon.src
+  const photo = form.elements.photo
+  const remove = form.elements.remove_photo
+  let preview
+  form.addEventListener('change', event => {
+    if (event.target === remove && remove.checked) photo.value = ''
+    if (photo.files.length && remove) remove.checked = false
+    if (preview) URL.revokeObjectURL(preview)
+    if (photo.files.length) {
+      preview = URL.createObjectURL(photo.files[0])
+      icon.src = preview
+    } else if (remove && !remove.checked) {
+      icon.src = current
+    } else {
+      const svg = form.querySelector('input[name=faction]:checked')?.parentElement.querySelector('svg')
+      if (svg) icon.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML)
+    }
+  })
+})()
+</script>
+{% endblock %}

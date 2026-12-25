@@ -1,0 +1,7 @@
+<div>
+  <strong>{{ game.planet_label|default:"Partida libre" }}</strong> <span class="muted">· {{ game.created|date:"j M" }} · Tope {{ game.limit }}</span>
+  <div>{{ game.reporter }} <span class="{{ game.faction }}">{{ game.faction }} · {{ game.minerals }}</span>
+  <span class="muted">vs.</span> {{ game.opponent }} <span class="{{ game.rival_faction }}">{{ game.rival_faction }} · {{ game.rival_minerals }}</span></div>
+  {% if game.upgrades %}<div class="muted">Mejoras del defensor · {{ game.upgrades }}</div>{% endif %}
+</div>
+<strong>{% if game.result == "W" %}Gana {{ game.reporter }}{% elif game.result == "L" %}Gana {{ game.opponent }}{% else %}Empate{% endif %}</strong>
