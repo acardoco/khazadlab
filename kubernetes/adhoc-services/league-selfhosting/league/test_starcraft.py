@@ -332,3 +332,13 @@ class CampaignTest(TestCase):
         self.challenge(defender=self.ana)
         self.assertFalse(Challenge.objects.exists())
         self.assertFalse(Battle.objects.exists())
+
+    def test_map_shows_the_state_of_each_challenge(self):
+        page = self.client.get("/starcraft/")
+        self.assertContains(page, 'data-player="Ana"')
+        self.assertNotContains(page, "data-status=")
+        self.challenge()
+        self.assertContains(self.client.get("/starcraft/"), 'data-status="waiting"', count=1)
+        self.assertContains(self.client.get("/starcraft/"), 'data-challenger="Ana"', count=1)
+        Challenge.objects.update(status="accepted")
+        self.assertContains(self.client.get("/starcraft/"), 'data-status="accepted"', count=1)

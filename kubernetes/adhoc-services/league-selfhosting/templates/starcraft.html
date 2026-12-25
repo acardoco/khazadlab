@@ -4,9 +4,9 @@
 {% block content %}
 <header class="sector-title">
   <div><small>StarCraft &nbsp; / &nbsp; Campaña galáctica</small><h1>Sector Sneaky</h1></div>
-  <div class="territories" aria-label="Planetas por jugador">
+  <div class="territories" role="group" aria-label="Resaltar los planetas de un jugador">
     {% for player, count in ranking %}
-    <div style="--hue:{{ player.color }}"><span>{{ player }}</span><strong>{{ count }}</strong> / {{ planets|length }}</div>
+    <button type="button" data-player="{{ player }}" aria-pressed="false" style="--hue:{{ player.color }}"><span>{{ player }}</span><strong>{{ count }}</strong> / {{ planets|length }}</button>
     {% endfor %}
   </div>
 </header>
@@ -19,16 +19,21 @@
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path d="M16 21 45 14 80 21 85 51 77 80 52 75 20 80 13 51Z M16 21 49 45 80 21 M13 51 49 45 85 51 M20 80 49 45 77 80 M45 14 49 45 52 75"/>
         </svg>
+        <canvas id="fleets" aria-hidden="true"></canvas>
         {% for p in planets %}
         <button type="button" class="world{% if p.duel %} contested{% endif %}" aria-controls="planet-info"
                 style="--hue:{{ p.owner.color|default:'#b0bdcf' }}" data-name="{{ p.name }}"
-                data-owner="{{ p.owner|default:'' }}" data-count="{{ p.count }}" aria-pressed="false">
+                data-owner="{{ p.owner|default:'' }}" data-count="{{ p.count }}" aria-pressed="false"
+                {% if p.duel %}data-status="{{ p.duel.status }}" data-deadline="{{ p.duel.deadline|date:'c' }}"
+                data-challenger="{{ p.duel.challenger }}" data-defender="{{ p.duel.defender }}"
+                data-attack="{{ p.duel.challenger.color }}" data-defense="{{ p.duel.defender.color }}"{% endif %}>
           {% include "globe.html" %}
           {% if p.owner %}<img class="insignia" src="{% url 'sc-icon' p.owner.pk %}" alt="" title="{{ p.owner }} · {{ p.faction }}">{% endif %}
           <span title="{{ p.label }}">{{ p.label }}</span><em>{{ p.owner|default:"Neutral" }}</em>
         </button>
         {% endfor %}
       </div>
+      <button type="button" class="ghost" id="overview" hidden>Ver todo el sector</button>
     </div>
     <div class="chart-foot">
       <span id="intel" aria-live="polite">Elige un planeta para lanzar un desafío.</span>
@@ -130,6 +135,7 @@
     <details><summary>Cómo se juega</summary>
       <p>Un desafío por planeta. En los neutrales eliges rival. En los ocupados debes vencer al dueño. El rival confirma el resultado y un empate deja todo igual.</p>
       <p>Si el dueño no acepta en un mes natural, el retador se queda el planeta. Al aceptar se detiene el plazo. Las invitaciones neutrales caducan sin conquista.</p>
+      <p>En el mapa, la flota del retador se acerca al planeta según se agota el plazo. Si el desafío está aceptado, verás el combate a su alrededor.</p>
       <p>Empezáis con 1.000 minerales cada uno. Cuando los dos aceptéis pasar a 2.000, el nuevo límite se mantendrá para vuestra pareja.</p>
     </details>
   </section>
