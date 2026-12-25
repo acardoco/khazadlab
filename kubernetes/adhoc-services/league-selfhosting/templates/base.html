@@ -112,7 +112,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b9e9d8}
 </style>{% block styles %}{% endblock %}</head>
 <body>
 <div class="topbar">
-<a class="brand" href="/">♜ KHAZADLAB</a>
+<a class="brand" href="{% if galaxy %}{% url 'galaxy' %}{% else %}/{% endif %}">{% if galaxy %}StarCraft{% else %}Age of Sigmar{% endif %}</a>
 <nav class="games" aria-label="Cambiar de juego">
 <a class="game" href="/" {% if not galaxy %}aria-current="true"{% endif %}>
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M12 6v12M8 10h8"/></svg>
