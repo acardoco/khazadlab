@@ -13,8 +13,9 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
-from .models import Battle, Challenge, Commander, CommanderIcon, Planet, SC_FACTIONS
+from .models import Battle, Challenge, Commander, CommanderIcon, Planet, Reign, SC_FACTIONS
 from .portraits import PortraitField
+from .records import campaign_start, duration, hall_of_fame, majority, record_control
 
 
 PLANETS = ("Korhal", "Nix", "Oria", "Talos", "Véspera", "Char", "Aiur", "Silex", "Eos")
@@ -36,13 +37,16 @@ def expire(duel, now):
         owner_id=duel.challenger_id, faction="")
     duel.status = "forfeit" if transferred else "cancelled"
     duel.save(update_fields=["status"])
+    if transferred:
+        # The planet changed hands at the deadline, not when somebody opened the page.
+        record_control(duel.deadline)
 
 
 @transaction.atomic
 def settle_deadlines():
     now = timezone.now()
     due = Challenge.objects.select_for_update().filter(status="waiting", deadline__lte=now)
-    for duel in due.order_by("pk"):
+    for duel in due.order_by("deadline", "pk"):
         expire(duel, now)
 
 
@@ -145,10 +149,14 @@ class BattleForm(forms.ModelForm):
     rival_faction = forms.ChoiceField(label="Facción rival", choices=SC_FACTIONS)
     minerals = forms.IntegerField(label="Tus minerales", min_value=1)
     rival_minerals = forms.IntegerField(label="Minerales del rival", min_value=1)
+    points = forms.IntegerField(label="Tus puntos (opcional)", min_value=0, max_value=9999, required=False)
+    rival_points = forms.IntegerField(label="Puntos del rival (opcional)", min_value=0, max_value=9999,
+                                      required=False)
 
     class Meta:
         model = Battle
-        fields = ["opponent", "faction", "rival_faction", "minerals", "rival_minerals", "result"]
+        fields = ["opponent", "faction", "rival_faction", "minerals", "rival_minerals",
+                  "points", "rival_points", "result"]
         labels = {"opponent": "Rival", "result": "Tu resultado"}
 
     def __init__(self, commander, data=None, duel=None):
@@ -161,6 +169,9 @@ class BattleForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        if (data.get("points") is None) != (data.get("rival_points") is None) and not (
+                {"points", "rival_points"} & self.errors.keys()):
+            self.add_error("points", "Indica los puntos de los dos o de ninguno.")
         rival = data.get("opponent")
         if not rival:
             return data
@@ -180,6 +191,7 @@ class BattleForm(forms.ModelForm):
 def galaxy(request, battle_form=None, error="", selected=""):
     settle_deadlines()
     commander = getattr(request.user, "commander", None)
+    since = campaign_start()
     battles = Battle.objects.select_related("reporter", "opponent").order_by("-pk")
     history = list(battles.filter(confirmed=True))
     worlds = Planet.objects.select_related("owner").in_bulk()
@@ -190,6 +202,13 @@ def galaxy(request, battle_form=None, error="", selected=""):
     challenges = Challenge.objects.select_related("challenger", "defender")
     active = {d.planet_id: d for d in challenges.filter(status__in=ACTIVE).select_related("battle")}
     forfeits = challenges.filter(status="forfeit").order_by("-deadline")
+    if since:
+        history = [game for game in history if game.created >= since]
+        forfeits = forfeits.filter(deadline__gte=since)
+    now = timezone.now()
+    reigns = {r.planet: r for r in Reign.objects.filter(end=None).select_related("commander")}
+    for reign in reigns.values():
+        reign.time = duration(now - reign.start)
     events = defaultdict(list)
     participants = defaultdict(set)
     counts = Counter()
@@ -216,13 +235,13 @@ def galaxy(request, battle_form=None, error="", selected=""):
                         "override": world.faction,
                         "players": len(participants[name]),
                         "events": sorted(events[name], key=lambda event: event["date"], reverse=True),
-                        "duel": duel, "rival": rival})
+                        "duel": duel, "rival": rival, "reign": reigns.get(name)})
     totals = Counter(p.owner_id for p in worlds.values())
     players = Commander.objects.order_by("pk")
     ranking = sorted(((p, totals[p.pk]) for p in players), key=lambda row: -row[1])
     context = {"galaxy": True, "commander": commander, "planets": planets, "error": error,
                "ranking": ranking, "history": history, "active_count": len(active),
-               "forfeits": forfeits, "factions": SC_FACTIONS,
+               "forfeits": forfeits, "factions": SC_FACTIONS, "emperor": reigns.get(Reign.EMPIRE),
                "selected": battle_form.instance.planet if battle_form is not None else selected or request.GET.get("planeta", "")}
     if commander:
         context.update({
@@ -238,6 +257,9 @@ def analysis(request):
     settle_deadlines()
     include_free = request.GET.get("libres") == "1"
     games = Battle.objects.filter(confirmed=True)
+    since = campaign_start()
+    if since:
+        games = games.filter(created__gte=since)
     if not include_free:
         games = games.exclude(planet="")
     results = defaultdict(Counter)
@@ -279,6 +301,25 @@ def analysis(request):
         "neutral": owned[None], "total": len(PLANETS),
         "controlled": len(PLANETS) - len(owned[None]),
         "played": sum(row["played"] for row in rows) // 2,
+    })
+
+
+@require_safe
+def records(request):
+    settle_deadlines()
+    now = timezone.now()
+    since = campaign_start()
+    current = request.GET.get("campana") == "actual"
+    totals = Counter(Planet.objects.exclude(owner=None).values_list("owner", flat=True))
+    emperor = Reign.objects.filter(end=None, planet=Reign.EMPIRE).select_related("commander").first()
+    if emperor:
+        emperor.time = duration(now - emperor.start)
+        emperor.planets = totals[emperor.commander_id]
+    return render(request, "sector_records.html", {
+        "galaxy": True, "commander": getattr(request.user, "commander", None),
+        "current": current, "emperor": emperor, "needed": majority(len(PLANETS)),
+        "closest": max(totals.values(), default=0), "total": len(PLANETS),
+        **hall_of_fame(now, since if current else None),
     })
 
 
@@ -324,6 +365,7 @@ def challenge(request):
 @transaction.atomic
 def answer(request, pk):
     player = get_object_or_404(Commander, user=request.user)
+    settle_deadlines()
     duel = get_object_or_404(Challenge.objects.select_for_update(), pk=pk)
     expire(duel, timezone.now())
     action = request.POST.get("action")
@@ -370,6 +412,8 @@ def report(request):
 @require_POST
 @transaction.atomic
 def resolve(request, pk):
+    # Earlier forfeits must reach the history before this result does.
+    settle_deadlines()
     game = Battle.objects.select_for_update().filter(
         pk=pk, opponent__user=request.user, confirmed=False).first()
     if not game:
@@ -382,6 +426,7 @@ def resolve(request, pk):
             if game.winner:
                 Planet.objects.filter(pk=duel.planet_id).exclude(owner=game.winner).update(
                     owner=game.winner, faction="")
+                record_control(timezone.now())
             duel.status = "completed"
             duel.save(update_fields=["status"])
         game.confirmed = True

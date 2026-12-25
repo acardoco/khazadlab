@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Récords · Sector Sneaky{% endblock %}
+{% block styles %}
+{% include "sector_styles.html" %}
+<style>
+.throne{display:flex;align-items:center;gap:18px;margin-bottom:18px;background:linear-gradient(110deg,color-mix(in srgb,var(--hue) 20%,#0d1929),#0b1728)}
+.throne .crown{width:46px;height:46px}.throne.vacant .crown{fill:none;stroke:#7d8ea3;stroke-width:1.2}
+.throne h2{font-size:clamp(24px,3vw,34px);margin:2px 0;color:var(--hue);overflow-wrap:anywhere}
+.throne .insignia{width:64px;margin-left:auto}
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.feats h2{font-size:15px;letter-spacing:0;color:var(--muted);margin:0 0 6px}
+.feats .figure{font-size:clamp(26px,3vw,38px);font-weight:650;line-height:1.15;letter-spacing:-.03em}
+.feat{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);margin-top:12px;padding-top:12px;font-size:14px;overflow-wrap:anywhere}
+.feat div{min-width:0}.feat strong,.rulers strong{color:var(--hue)}
+.live{color:#7df0bd;white-space:nowrap}
+.rulers .log-row{flex-wrap:nowrap}.rulers .log-row>div{min-width:0}
+.rulers b{white-space:nowrap;text-align:right}
+.scroll{overflow-x:auto}
+.players{min-width:620px}.players th,.players td{padding:12px 8px;text-align:left}
+.players th{color:var(--muted)}.players td:last-child{color:inherit}
+.players div{display:flex;align-items:center;gap:9px;font-weight:600}
+.players small{display:block;letter-spacing:0;text-transform:none;font-weight:400;color:var(--muted)}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+@media(max-width:740px){.feats,.pair{grid-template-columns:100%}.throne{gap:12px}.throne .insignia{width:44px}}
+</style>
+{% endblock %}
+{% block content %}
+<header class="sector-title">
+  <div><small>StarCraft &nbsp; / &nbsp; Sector Sneaky</small><h1>Récords del sector</h1></div>
+  {% if campaigns > 1 %}
+  <div class="switch" role="group" aria-label="Campañas">
+    <a href="?" {% if not current %}aria-current="true"{% endif %}>Todas las campañas</a>
+    <a href="?campana=actual" {% if current %}aria-current="true"{% endif %}>Campaña {{ campaigns }}, la actual</a>
+  </div>
+  {% endif %}
+</header>
+{% if emperor %}
+<section class="throne" style="--hue:{{ emperor.commander.color }}">
+  {% include "crown.svg" %}
+  <div><small>Emperador del sector</small><h2>{{ emperor.commander }}</h2>
+    <span>Controla {{ emperor.planets }} de {{ total }} planetas. Lleva {{ emperor.time }} en el trono.</span></div>
+  <img class="insignia" src="{% url 'sc-icon' emperor.commander.pk %}" alt="">
+</section>
+{% else %}
+<section class="throne vacant">
+  {% include "crown.svg" %}
+  <div><small>Emperador del sector</small><h2>Trono vacante</h2>
+    <span>Hacen falta {{ needed }} de los {{ total }} planetas. Quien más tiene ahora controla {{ closest }}.</span></div>
+</section>
+{% endif %}
+<div class="feats">
+  <section>
+    <h2>Dominio más largo de un planeta</h2>
+    <div class="figure">{{ longest_domains.0.time|default:"Sin dominios" }}</div>
+    {% for r in longest_domains %}
+    <div class="feat" style="--hue:{{ r.commander.color }}"><img class="insignia" src="{% url 'sc-icon' r.commander.pk %}" alt="">
+      <div><strong>{{ r.commander }}</strong> en {{ r.label }}<div class="muted">{% include "reign_dates.html" %}</div></div></div>
+    {% endfor %}
+  </section>
+  <section>
+    <h2>Emperador más duradero</h2>
+    <div class="figure">{{ longest_empires.0.time|default:"Sin emperadores" }}</div>
+    {% for r in longest_empires %}
+    <div class="feat" style="--hue:{{ r.commander.color }}"><img class="insignia" src="{% url 'sc-icon' r.commander.pk %}" alt="">
+      <div><strong>{{ r.commander }}</strong><div class="muted">{% include "reign_dates.html" %}</div></div></div>
+    {% endfor %}
+  </section>
+  <section>
+    <h2>Más planetas a la vez</h2>
+    <div class="figure">{% if peaks %}{{ peaks.0.peak.count }} de {{ total }}{% else %}Sin conquistas{% endif %}</div>
+    {% for row in peaks %}
+    <div class="feat" style="--hue:{{ row.player.color }}"><img class="insignia" src="{% url 'sc-icon' row.player.pk %}" alt="">
+      <div><strong>{{ row.player }}</strong> durante {{ row.peak.time }}{% if not row.peak.end %} <span class="live">· en curso</span>{% endif %}
+        <div class="muted">{{ row.peak.planets|join:", " }}</div></div></div>
+    {% endfor %}
+  </section>
+  <section>
+    <h2>Victoria más holgada</h2>
+    <div class="figure">{% if routs %}+{{ routs.0.margin }} puntos{% else %}Sin puntos registrados{% endif %}</div>
+    {% for game in routs %}
+    <div class="feat" style="--hue:{{ game.winner.color }}"><img class="insignia" src="{% url 'sc-icon' game.winner.pk %}" alt="">
+      <div><strong>{{ game.winner }}</strong> ganó a {{ game.loser }} en {{ game.label }}
+        <div class="muted">{% if game.result == "W" %}{{ game.points }} – {{ game.rival_points }}{% else %}{{ game.rival_points }} – {{ game.points }}{% endif %} · {{ game.created|date:"j M Y" }}</div></div></div>
+    {% empty %}
+    <p class="muted">Apunta los puntos de victoria al registrar una batalla para optar a este récord.</p>
+    {% endfor %}
+  </section>
+</div>
+<div class="feats pair">
+  <section class="rulers">
+    <h2>Todos los emperadores</h2>
+    {% for r in empires %}
+    <div class="log-row" style="--hue:{{ r.commander.color }}"><div><strong>{{ r.commander }}</strong>
+      <div class="muted">{% include "reign_dates.html" %}</div></div><b>{{ r.time }}</b></div>
+    {% empty %}<p class="muted">Nadie ha controlado aún la mitad del sector.</p>{% endfor %}
+  </section>
+  <section class="rulers">
+    <h2>Dominios más largos</h2>
+    {% for r in domains %}
+    <div class="log-row" style="--hue:{{ r.commander.color }}"><div><strong>{{ r.commander }}</strong> · {{ r.label }}
+      <div class="muted">{% include "reign_dates.html" %}</div></div><b>{{ r.time }}</b></div>
+    {% empty %}<p class="muted">Aún no se ha conquistado ningún planeta.</p>{% endfor %}
+  </section>
+</div>
+{% if rows %}
+<section>
+  <h2>Mejores marcas por jugador</h2>
+  <div class="scroll" role="region" aria-label="Mejores marcas por jugador" tabindex="0">
+  <table class="players">
+    <thead><tr><th>Jugador</th><th>Más planetas a la vez</th><th>Dominio más largo</th><th>Conquistas</th><th>Como emperador</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+      <td><div><img class="insignia" style="--hue:{{ row.player.color }}" src="{% url 'sc-icon' row.player.pk %}" alt="">{{ row.player }}</div></td>
+      <td>{{ row.peak.count }}<small>durante {{ row.peak.time }}</small></td>
+      <td>{{ row.longest.time }}<small>{{ row.longest.label }}</small></td>
+      <td>{{ row.conquests }}</td>
+      <td>{% if row.crowns %}{{ row.crown_time }}<small>{{ row.crowns }} {{ row.crowns|pluralize:"vez,veces" }}</small>{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">Las conquistas incluyen los planetas recibidos por abandono.</p>
+</section>
+{% endif %}
+{% endblock %}

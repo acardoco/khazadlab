@@ -4,4 +4,4 @@
   <span class="muted">vs.</span> {{ game.opponent }} <span class="{{ game.rival_faction }}">{{ game.rival_faction }} · {{ game.rival_minerals }}</span></div>
   {% if game.upgrades %}<div class="muted">Mejoras del defensor · {{ game.upgrades }}</div>{% endif %}
 </div>
-<strong>{% if game.result == "W" %}Gana {{ game.reporter }}{% elif game.result == "L" %}Gana {{ game.opponent }}{% else %}Empate{% endif %}</strong>
+<strong>{% if game.result == "W" %}Gana {{ game.reporter }}{% elif game.result == "L" %}Gana {{ game.opponent }}{% else %}Empate{% endif %}{% if game.points is not None %} · {{ game.points }} – {{ game.rival_points }}{% endif %}</strong>

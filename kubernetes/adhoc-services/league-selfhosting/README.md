@@ -31,7 +31,7 @@ La portada selecciona la competición 1 de Age of Sigmar. Los resultados se expr
 
 ## StarCraft · Sector Sneaky
 
-En `/starcraft/` cada jugador se apunta con su cuenta habitual y recibe un color estable. Las migraciones `0011` a `0015` preparan la campaña sin ejecutar `launch`. Si ya hay partidas confirmadas, el último ganador de cada planeta empieza como dueño.
+En `/starcraft/` cada jugador se apunta con su cuenta habitual y recibe un color estable. Las migraciones `0011` a `0016` preparan la campaña sin ejecutar `launch`. Si ya hay partidas confirmadas, el último ganador de cada planeta empieza como dueño.
 
 Para cambiar un nombre, selecciona el planeta y abre **Editar nombre** en su ficha. El nombre visible admite hasta 30 caracteres y debe ser único. La URL y las partidas conservan el identificador original.
 
@@ -51,7 +51,17 @@ En **StarCraft → Análisis** puedes ordenar la clasificación por planetas act
 - Los nueve planetas se pueden conquistar. Selecciona un planeta y lanza un desafío al dueño o, si es neutral, a quien quieras. Cada planeta admite un desafío activo. El retador puede retirarlo antes de que se acepte.
 - El dueño dispone de un mes natural para aceptar, hasta la misma hora de Madrid del mes siguiente o el último día si ese mes es más corto. Al vencer el plazo, el retador recibe el planeta por abandono. Si el planeta era neutral sigue libre. La web aplica los vencimientos al consultar el mapa, lanzar un desafío o responder, sin tareas programadas.
 - Tras aceptar ya no corre el plazo. Cualquiera de los dos registra la partida y el otro confirma o rechaza el resultado. Una victoria confirmada da el planeta al ganador. Un empate o una partida libre dejan el mapa igual.
+- En **StarCraft → Récords** se guardan los dominios de cada planeta, los emperadores del sector y su duración, el máximo de planetas a la vez y la victoria más holgada. Es emperador quien controla al menos la mitad de los planetas (cinco de nueve) mientras los conserve. Los puntos de victoria son opcionales y solo sirven para ese último récord, que no cuenta partidas libres.
+- La migración `0016` reconstruye los dominios anteriores con las batallas confirmadas y los abandonos. De esas batallas solo consta el día en que se registraron, así que las fechas antiguas son aproximadas.
 - Para probar ambos lados del desafío de Nix, alterna entre `/starcraft/?demo=Andre` y `/starcraft/?demo=Elena` en la demo.
+
+Para empezar otra campaña con el mapa vacío, ejecuta
+
+```bash
+kubectl -n league exec deployment/league -- python manage.py new_campaign
+```
+
+El comando deja todos los planetas neutrales, cancela los desafíos activos y elimina las partidas sin confirmar. No se puede deshacer. Conserva los récords, las batallas confirmadas, los jugadores, los nombres de los planetas y los acuerdos de minerales. No borres filas a mano para reiniciar, porque los récords salen de ellas.
 
 ## Temporada 2027
 

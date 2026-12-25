@@ -7,6 +7,7 @@ from league.artwork import faction_image, player_photo, unit_icon
 urlpatterns = [
     path("starcraft/", starcraft.galaxy, name="galaxy"),
     path("starcraft/analisis/", starcraft.analysis, name="sc-analysis"),
+    path("starcraft/records/", starcraft.records, name="sc-records"),
     path("starcraft/perfil/", starcraft.profile, name="sc-profile"),
     path("starcraft/icono/<int:pk>/", starcraft.icon, name="sc-icon"),
     path("starcraft/planeta/<str:name>/", starcraft.set_faction, name="sc-faction"),

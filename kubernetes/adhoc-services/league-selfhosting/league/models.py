@@ -126,6 +126,28 @@ class Challenge(models.Model):
         ]
 
 
+class Campaign(models.Model):
+    """The open campaign has no end. Each one begins when the previous one ends."""
+    end = models.DateTimeField(null=True, blank=True)
+
+
+class Reign(models.Model):
+    """An unbroken spell in control of a planet, or of the title of emperor."""
+    EMPIRE = ""
+
+    # Not a foreign key, like Battle.planet, so the record outlives the map.
+    planet = models.CharField(max_length=30, blank=True)
+    commander = models.ForeignKey(Commander, on_delete=models.PROTECT)
+    start = models.DateTimeField()
+    end = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["planet"], condition=models.Q(end=None),
+                                    name="one_open_reign_per_planet"),
+        ]
+
+
 class Battle(models.Model):
     challenge = models.OneToOneField(Challenge, null=True, blank=True, on_delete=models.PROTECT)
     reporter = models.ForeignKey(Commander, on_delete=models.PROTECT, related_name="reports")
@@ -136,6 +158,8 @@ class Battle(models.Model):
     limit = models.PositiveIntegerField(default=1000)
     minerals = models.PositiveIntegerField()
     rival_minerals = models.PositiveIntegerField()
+    points = models.PositiveIntegerField(null=True, blank=True)
+    rival_points = models.PositiveIntegerField(null=True, blank=True)
     upgrades = models.TextField(max_length=500, blank=True)
     result = models.CharField(max_length=1, choices=RESULTS)
     confirmed = models.BooleanField(default=False)

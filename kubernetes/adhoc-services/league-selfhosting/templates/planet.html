@@ -4,7 +4,7 @@
     <div>
       <h2>{{ p.label }}</h2>
       <span>Dueño actual · <strong>{{ p.owner|default:"Sin dueño" }}</strong></span>
-      {% if p.owner %}<div class="muted">{{ p.faction }}</div>{% endif %}
+      {% if p.owner %}<div class="muted">{{ p.faction }}{% if p.reign %} · Desde hace {{ p.reign.time }}{% endif %}</div>{% endif %}
     </div>
     {% if p.owner %}<img class="insignia" src="{% url 'sc-icon' p.owner.pk %}" alt="Icono de {{ p.owner }}">{% endif %}
   </div>
@@ -47,6 +47,7 @@
       </summary>
       <div>{{ game.reporter }} · {{ game.faction }} · {{ game.minerals }} minerales</div>
       <div>{{ game.opponent }} · {{ game.rival_faction }} · {{ game.rival_minerals }} minerales</div>
+      {% if game.points is not None %}<div>Puntos · {{ game.points }} – {{ game.rival_points }}</div>{% endif %}
     </details>
     {% endwith %}
     {% else %}

@@ -1,6 +1,7 @@
 """Demo local con datos efímeros y credenciales ficticias."""
 import os
 import secrets
+from datetime import timedelta
 
 import django
 from django.conf import settings
@@ -20,6 +21,7 @@ django.setup()
 from django.utils import timezone
 from django.contrib.auth.models import Permission
 from league.models import Battle, Challenge, Commander, Competition, Match, Planet, User
+from league.records import new_campaign, record_control
 from league.starcraft import next_month
 
 
@@ -32,7 +34,22 @@ def seed_sector(players):
     elena.ready_for_2000.add(andre)
     marta.ready_for_2000.add(andre)
     andre.ready_for_2000.add(marta)
-    for player, rival, planet, faction, other, result in [
+    now = timezone.now()
+
+    def conquer(player, planet, days):
+        Planet.objects.filter(pk=planet).update(owner=player)
+        record_control(now - timedelta(days=days))
+
+    # A finished campaign, so the records have some history to show.
+    for player, planet, days in [
+        (elena, "Nix", 150), (andre, "Korhal", 148), (elena, "Silex", 141), (elena, "Véspera", 133),
+        (grom, "Talos", 130), (elena, "Char", 126), (elena, "Eos", 121), (andre, "Eos", 104),
+        (marta, "Oria", 100), (andre, "Nix", 97), (andre, "Aiur", 95), (andre, "Silex", 92),
+        (elena, "Silex", 88.4),
+    ]:
+        conquer(player, planet, days)
+    new_campaign(now - timedelta(days=80))
+    for index, (player, rival, planet, faction, other, result) in enumerate([
         (elena, grom, "Nix", "Zerg", "Terran", "W"),
         (andre, elena, "Nix", "Protoss", "Zerg", "D"),
         (andre, elena, "Nix", "Terran", "Zerg", "W"),
@@ -43,12 +60,16 @@ def seed_sector(players):
         (elena, grom, "Silex", "Terran", "Protoss", "W"),
         (borin, marta, "Aiur", "Protoss", "Terran", "W"),
         (elena, marta, "", "Zerg", "Protoss", "D"),
-    ]:
+    ]):
+        days = 60 - 6 * index
+        points = {"W": (9 + index % 4, 3), "L": (4, 10), "D": (7, 7)}[result]
         battle = Battle.objects.create(reporter=player, opponent=rival, planet=planet, faction=faction,
                                        rival_faction=other, minerals=1000, rival_minerals=1000,
+                                       points=points[0], rival_points=points[1],
                                        result=result, confirmed=True)
+        Battle.objects.filter(pk=battle.pk).update(created=now - timedelta(days=days))
         if planet and battle.winner:
-            Planet.objects.filter(pk=planet).update(owner=battle.winner)
+            conquer(battle.winner, planet, days)
     Planet.objects.filter(pk="Korhal").update(faction="Protoss")
     Challenge.objects.create(planet_id="Nix", challenger=elena, defender=andre,
                              deadline=next_month(timezone.now()))

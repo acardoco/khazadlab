@@ -1,0 +1,1 @@
+{{ r.start|date:"j M Y" }} – {% if r.end %}{{ r.end|date:"j M Y" }}{% else %}<span class="live">en curso</span>{% endif %}{% if campaigns > 1 and not current %} · Campaña {{ r.campaign }}{% endif %}

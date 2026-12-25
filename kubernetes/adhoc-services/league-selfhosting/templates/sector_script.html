@@ -41,7 +41,8 @@
     overview.hidden = !zoomed
     for (const key of ['--cx', '--cy', '--zoom']) space.style.removeProperty(key)
     if (!zoomed) return
-    const zoom = 1.6, edge = (zoom - 1) * 50
+    // Leave room for the pointer drift, up to 1.6 %, so the map edge stays out of view.
+    const zoom = 1.6, edge = (zoom - 1) * 50 - 1.7
     const shift = (offset, size) => Math.max(-edge, Math.min(edge, zoom * (50 - 100 * offset / size))) + '%'
     space.style.setProperty('--cx', shift(world.offsetLeft, space.clientWidth))
     space.style.setProperty('--cy', shift(world.offsetTop, space.clientHeight))

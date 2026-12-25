@@ -137,6 +137,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b9e9d8}
   <small>Sector Sneaky</small>
   <a href="{% url 'galaxy' %}" {% if request.path == '/starcraft/' %}aria-current="page"{% endif %}>Mapa</a>
   <a href="{% url 'sc-analysis' %}" {% if request.path == '/starcraft/analisis/' %}aria-current="page"{% endif %}>Análisis</a>
+  <a href="{% url 'sc-records' %}" {% if request.path == '/starcraft/records/' %}aria-current="page"{% endif %}>Récords</a>
   <a href="/starcraft/#historial">Historial</a>
   {% if commander %}<a href="/starcraft/#acuerdos">Acuerdos</a>{% endif %}
   {% if pending %}<a href="#pendientes">Pendientes ({{ pending|length }})</a>{% endif %}
