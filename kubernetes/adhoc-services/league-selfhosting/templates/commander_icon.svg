@@ -1,30 +1,72 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="{{ faction }}">
 {% if faction == "Terran" %}
-  <rect width="100" height="100" fill="#08223b"/>
-  <path fill="#154871" d="M0 25 50 0l50 25v53L50 100 0 78z"/>
-  <path fill="#8ad9f8" d="M12 41 24 18 42 9h16l18 9 12 23v30L65 91H35L12 71z"/>
-  <path fill="#29537d" d="m15 43 15-18 20 7 20-7 15 18v22L66 82H34L15 65z"/>
-  <path fill="#081930" d="M17 38h66l-5 24-19 9H41l-19-9z"/>
-  <path fill="#f69736" d="M24 43h52l-5 13-21 7-21-7z"/>
-  <path fill="#ffe894" d="M26 44h36L30 53zm42 0h6l-4 9-14 3z"/>
-  <path fill="#447cac" d="M39 10h22l-5 16H44zM3 42h12v24H3zm82 0h12v24H85z"/>
-  <path fill="#071530" d="M32 91V76l9-10h18l9 10v15z"/>
-  <path stroke="#79ddff" stroke-width="4" d="M42 75v9m8-9v9m8-9v9"/>
+  <defs>
+    <radialGradient id="t-sky" cy=".35"><stop stop-color="#2f7fb5"/><stop offset="1" stop-color="#071a30"/></radialGradient>
+    <linearGradient id="t-plate" x2=".3" y2="1"><stop stop-color="#a9dbf7"/><stop offset=".45" stop-color="#4384b8"/><stop offset="1" stop-color="#163a61"/></linearGradient>
+    <linearGradient id="t-visor" x2=".4" y2="1"><stop stop-color="#fff3b0"/><stop offset=".4" stop-color="#ffb52e"/><stop offset="1" stop-color="#a94708"/></linearGradient>
+  </defs>
+  <rect width="100" height="100" fill="url(#t-sky)"/>
+    <g id="t-side">
+    <path fill="url(#t-plate)" stroke="#06152a" stroke-width="2.5" d="M-4 102V56Q3 35 21 38q19 4 20 31l-4 33z"/>
+    <path fill="none" stroke="#d3f0ff" stroke-width="2.5" d="M3 58q6-14 18-13 11 3 13 18"/>
+    <path fill="#e5533c" d="m8 72 18-4v9L8 81z"/>
+  </g>
+  <use href="#t-side" transform="matrix(-1 0 0 1 100 0)"/>
+  <path fill="#0b1c30" d="M35 102V66h30v36z"/>
+  <path fill="url(#t-plate)" d="m37 102 3-19q10 6 20 0l3 19z"/>
+  <g transform="translate(9 2) scale(.82)">
+  <path fill="url(#t-plate)" stroke="#06152a" stroke-width="2.5" d="M20 44C20 19 34 8 50 8s30 11 30 36v16c0 14-13 23-30 23S20 74 20 60z"/>
+  <path fill="#1c4872" d="M44 8h12l2 18H42z"/>
+  <path fill="#06152a" d="M23 40q27-16 54 0v14q-5 15-27 15T23 54z"/>
+  <path fill="url(#t-visor)" d="M27 42q23-12 46 0v11q-5 11-23 11T27 53z"/>
+  <path fill="#fffbe0" d="M31 43q9-4 18-4L38 58q-7-2-7-6z" opacity=".75"/>
+  <path fill="#0b1c30" d="M37 71h26l-4 13H41z"/>
+  <path stroke="#8fd2f5" stroke-width="2.6" d="M44 74v7m6-7v7m6-7v7"/>
+  <g fill="#0b1c30" stroke="#8fd2f5" stroke-width="2"><circle cx="28" cy="71" r="5"/><circle cx="72" cy="71" r="5"/></g>
+  </g>
 {% elif faction == "Zerg" %}
-  <rect width="100" height="100" fill="#220f38"/>
-  <path fill="#672061" d="M0 75 13 0l22 24L50 1l14 23L87 0l13 75-50 25z"/>
-  <path fill="#d682fa" d="M8 16 31 39 50 9l19 30 23-23-8 39-16 16-18 23-18-23-16-16z"/>
-  <path fill="#571872" d="m17 32 19 14 14-29 14 29 19-14-6 28-27 21-27-21z"/>
-  <path fill="#1a092d" d="m18 44 31 13 33-13-7 22-25 17-25-17z"/>
-  <path fill="#f5ff80" d="m25 52 19 9-5 5-10-4zm50 0-19 9 5 5 10-4z"/>
-  <path fill="#f4bdec" d="m12 54 19 17 10 20-20-16zm76 0L69 71 59 91l20-16zM50 24l5 23-5 7-5-7z"/>
+  <defs>
+    <radialGradient id="z-sky" cy=".4"><stop stop-color="#8b2c78"/><stop offset="1" stop-color="#1b0726"/></radialGradient>
+    <linearGradient id="z-shell" x2="0" y2="1"><stop stop-color="#d98cc4"/><stop offset=".5" stop-color="#87407f"/><stop offset="1" stop-color="#3d1645"/></linearGradient>
+    <linearGradient id="z-bone" x2="0" y2="1"><stop stop-color="#fff0d2"/><stop offset="1" stop-color="#c98d6b"/></linearGradient>
+  </defs>
+  <rect width="100" height="100" fill="url(#z-sky)"/>
+  <g id="z-side">
+    <path fill="url(#z-bone)" d="M27 15 20 1l18 9zM14 30 1 22l19-6zM16 46 2 47l12-14z"/>
+    <path fill="url(#z-shell)" stroke="#1b0726" stroke-width="2" d="M50 5Q28 5 13 24q-3 20 19 36l18 4z"/>
+    <path fill="none" stroke="#2c0d36" stroke-width="2.4" d="M47 34 34 11M42 40 19 23M37 47 16 37"/>
+    <path fill="url(#z-bone)" stroke="#1b0726" stroke-width="2" d="M31 56Q9 66 17 82q5 11 21 16-9-13-8-20 1-6 9-9z"/>
+  </g>
+  <use href="#z-side" transform="matrix(-1 0 0 1 100 0)"/>
+  <path fill="#6b1230" stroke="#1b0726" stroke-width="2" d="M35 62h30l-4 24q-11 11-22 0z"/>
+  <path fill="#a3589a" stroke="#1b0726" stroke-width="2" d="M50 25q14 3 22 22-2 13-10 19H38q-8-6-10-19 8-19 22-22z"/>
+  <path fill="#d897c8" d="M50 27q6 9 4 22l-4 9-4-9q-2-13 4-22z"/>
+  <path fill="#1b0726" d="M29 43q13 1 19 14-14 5-19-14zm42 0q-13 1-19 14 14 5 19-14z"/>
+  <path fill="#ffb01f" d="M32 46q9 2 13 10-10 2-13-10zm36 0q-9 2-13 10 10 2 13-10z"/>
+  <path fill="#fff6c4" d="m37 49 3 5-3-1zm26 0-3 5 3-1z"/>
+  <path fill="url(#z-bone)" d="m37 64 4 15 4-15zm8 0 2.5 9 2.5-9zm5 0 2.5 9 2.5-9zm5 0 4 15 4-15zM41 89l4-10 3 13zm18 0-4-10-3 13z"/>
 {% else %}
-  <rect width="100" height="100" fill="#0b1c34"/>
-  <path fill="#0c5364" d="M50 0 98 50 50 100 2 50z"/>
-  <path fill="#f8c46a" d="M4 13 34 31 50 5l16 26 30-18-12 44-34 40-34-40z"/>
-  <path fill="#985322" d="M9 21 41 47 50 10l9 37 32-26-20 45-21 27-21-27z"/>
-  <path fill="#0a1f37" d="m15 30 35 23 35-23-20 36-15 26-15-26z"/>
-  <path fill="#6df8ff" d="m22 40 22 17-6 3zM78 40 56 57l6 3zM50 17l8 17-8 16-8-16z"/>
-  <path fill="#fff3b1" d="M50 53 44 63l6 26 6-26zM6 17 18 51l14 11zm88 0L82 51 68 62z"/>
+  <defs>
+    <radialGradient id="p-sky" cy=".45"><stop stop-color="#1f7f96"/><stop offset="1" stop-color="#06142b"/></radialGradient>
+    <linearGradient id="p-gold" x2=".3" y2="1"><stop stop-color="#fff2b3"/><stop offset=".45" stop-color="#f0b23f"/><stop offset="1" stop-color="#8a4c12"/></linearGradient>
+    <linearGradient id="p-skin" x2="0" y2="1"><stop stop-color="#a9c3d8"/><stop offset="1" stop-color="#3f5f86"/></linearGradient>
+  </defs>
+  <rect width="100" height="100" fill="url(#p-sky)"/>
+  <g id="p-side">
+    <path fill="none" stroke="#06142b" stroke-width="9" d="M35 30Q16 46 25 84"/>
+    <path fill="none" stroke="#3f77b0" stroke-width="5.5" d="M35 30Q16 46 25 84"/>
+    <path stroke="#f0b23f" stroke-width="3" d="m20 49 8 3m-9 9 8 1"/>
+    <path fill="url(#p-gold)" stroke="#06142b" stroke-width="2" d="M-3 101V76Q6 62 24 70q14 7 19 31z"/>
+    <path fill="none" stroke="#fff2b3" stroke-width="2" d="M2 80q8-9 20-4 8 4 12 15"/>
+    <circle cx="16" cy="87" r="5.5" fill="#5ff1ff" stroke="#7a430f" stroke-width="2"/>
+  </g>
+  <use href="#p-side" transform="matrix(-1 0 0 1 100 0)"/>
+  <path fill="url(#p-skin)" stroke="#06142b" stroke-width="2" d="M50 22q20 2 19 24-2 22-13 38l-6 8-6-8Q33 68 31 46q-1-22 19-24z"/>
+  <path fill="#2e4a70" d="m50 60 3 12-3 16-3-16zM35 61l8 5 1 13zm30 0-8 5-1 13z"/>
+  <path fill="#0a1f3c" d="M31 44q12 1 17 14-14 3-17-14zm38 0q-12 1-17 14 14 3 17-14z"/>
+  <path fill="#58ecff" d="M33 46q9 2 13 10-10 1-13-10zm34 0q-9 2-13 10 10 1 13-10z"/>
+  <path fill="#f2ffff" d="m36 49 7 5-5-1zm28 0-7 5 5-1z"/>
+  <path fill="url(#p-gold)" stroke="#06142b" stroke-width="2" d="M50 3q10 8 12 20 13-2 24-13-1 24-16 36l-13-5-7 12-7-12-13 5Q15 34 14 10q11 11 24 13Q40 11 50 3z"/>
+  <path fill="#5ff1ff" stroke="#7a430f" stroke-width="1.5" d="m50 18 6 10-6 13-6-13z"/>
 {% endif %}
 </svg>
