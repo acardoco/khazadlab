@@ -7,7 +7,7 @@ ROOT_URLCONF = "urls"
 INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes",
                   "django.contrib.sessions", "league"]
 CSRF_TRUSTED_ORIGINS = ["https://liga.khazadlab.es"] #añadido por mi
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https" #añadido por mi
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") #añadido por mi
                            
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
