@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<header><small>Ida y vuelta · Calendario abierto</small><h1>Calendario</h1>{% if fixtures %}<p>{{ fixtures.0.start|date:"j M Y" }} – {{ fixtures.0.end|date:"j M Y" }} · Puedes jugar cualquier jornada en el orden que acordéis.</p>{% endif %}
+{% if user.is_authenticated %}<label><input style="width:auto" type="checkbox" id="mine"> Solo mis partidas</label>{% endif %}</header>
+{% regroup fixtures by round_number as rounds %}
+{% for group in rounds %}
+<section>{% with game=group.list.0 %}
+<small>Jornada {{ group.grouper }}</small>
+<h2>{{ game.battleplan }}</h2>{% endwith %}
+<table>
+{% for game in group.list %}
+<tr {% if user != game.first and user != game.second %}class="other"{% endif %}>
+<td>{{ game.first }}</td><td>vs</td><td>{{ game.second }}</td>
+<td>{% if game.match.confirmed %}{{ game.match.reporter }} · {{ game.match.get_result_display }} · {{ game.match.score }}–{{ game.match.rival_score }} PV · <a href="/listas/#g{{ game.match.pk }}">Listas</a>{% elif game.match %}Por confirmar{% else %}Por jugar{% endif %}{% if user == game.first or user == game.second %} · <a href="/encuentro/{{ game.pk }}/">Abrir partida</a>{% endif %}</td></tr>
+{% endfor %}</table></section>
+{% empty %}<section>El calendario se publicará con el sorteo inicial.</section>{% endfor %}
+{% if user.is_authenticated %}
+<script>
+document.getElementById('mine').onchange = function () {
+    for (const round of document.querySelectorAll('section')) {
+        for (const row of round.querySelectorAll('tr.other')) row.hidden = this.checked
+        round.hidden = this.checked && !round.querySelector('tr:not(.other)')
+    }
+}
+</script>
+{% endif %}
+{% endblock %}

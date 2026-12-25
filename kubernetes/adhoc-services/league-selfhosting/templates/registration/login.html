@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section style="max-width:480px;margin:40px auto">
+<h2>{% if signup %}Crear cuenta{% else %}Iniciar sesión{% endif %}</h2>
+<form method="post">{% csrf_token %}{{ form.as_p }}
+<button>{% if signup %}Registrarme{% else %}Entrar{% endif %}</button></form>
+</section>
+{% endblock %}

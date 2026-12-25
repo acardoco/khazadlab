@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load art %}
+{% block content %}
+<style>
+.filters,.cards,.charts{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cards section,.charts section{margin:0}
+.cards strong{display:block;font:36px Georgia;color:#ecc489}
+.filters select{display:block;width:100%;margin-top:5px;background:#101719;color:#fff;padding:12px;border-radius:6px}
+.track{background:#ffffff12;border-radius:8px;overflow:hidden;height:10px;margin:6px 0}
+.track i{height:100%;background:linear-gradient(90deg,#409586,#85e6c6);border-radius:8px}
+.charts section:nth-child(2) .track i{background:linear-gradient(90deg,#ad7543,#ecc489)}
+.charts section:last-child{grid-column:1/-1}
+.entry{width:100%;display:block;text-align:left;background:transparent;color:inherit;overflow-wrap:anywhere;font-weight:400;border:1px solid transparent;padding:12px;margin:6px 0}
+.entry:hover,.entry[aria-pressed=true]{background:#26343a;color:white;border-color:#ecc48999}
+.entry[aria-pressed=true]{border-left:4px solid var(--gold)}
+.entry .track{display:block;position:relative}
+.entry .track i{display:block;height:100%;border-radius:8px;transition:width .25s ease}
+.charts .entry .label{color:#fff1d9;font-size:16px}
+.charts .entry .label img{width:66px;height:36px;border-radius:4px;object-fit:contain;vertical-align:middle;margin-right:10px}
+#charts-heading{margin-top:24px}
+#charts-heading p{margin:0}
+.chart-detail{padding:10px 12px;border-left:2px solid var(--gold);background:#10181d}
+.chart-detail a{display:block;padding:7px 0}
+.chart-detail[hidden]{display:none}
+
+.entry b{float:right;color:#ecc489;margin-left:10px}
+.entry span,.cards span{color:#bbcac8;font-size:14px}
+.strip{display:flex;flex-wrap:wrap;gap:8px}
+.strip a{padding:9px 13px;border-radius:6px;text-decoration:none;background:#354348;color:white}
+.strip .W{background:#20584b;color:#9ffbda}
+.strip .L{background:#602f35;color:#ffc2bc}
+.strip a:hover{outline:2px solid #ecc489}
+@media(max-width:720px){.charts,.filters{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.cards strong{font-size:28px}}
+</style>
+<header>
+{% include "frame.html" with player=selected|default:"Toda la liga" faction=banner size="large" %}
+<small>{{ played }} partidas confirmadas</small>
+<form class="filters" method="get">
+<label>Jugador<select name="jugador" onchange="this.form.submit()"><option value="">Toda la liga</option>
+{% for name in players %}<option {% if selected == name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<label>Comparar por<select name="metric">
+{% for key, label in metrics.items %}<option value="{{ key }}" {% if metric == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<noscript><button>Actualizar</button></noscript></form></header>
+{% if games %}
+<div class="overview">
+{% include "radar.html" %}
+<div class="cards">
+<section>Victorias<strong>{{ stats.rate }}%</strong><span>{{ stats.wins }} V · {{ stats.draws }} E · {{ stats.losses }} D</span></section>
+<section>PV por partida<strong>{{ stats.average }}</strong><span>{{ stats.score }} PV totales</span></section>
+<section>Tácticas<strong>{{ stats.tactics }}</strong><span>Completadas</span></section>
+<section>Puntos de liga<strong>{{ stats.points }}</strong><span>Victoria 3 · Empate 1</span></section>
+</div></div>
+{% if selected %}
+<section><h2>Forma por jornada</h2>
+<div class="strip">{% for game in games %}
+<a class="{{ game.result }}" href="/listas/#g{{ game.pk }}" title="{{ game.rival }} · {{ game.faction }} · {{ game.score }} PV">J{{ game.round }} · {% if game.result == "W" %}V{% elif game.result == "D" %}E{% else %}D{% endif %}</a>
+{% endfor %}</div><p>Elige una jornada para consultar las dos listas.</p></section>
+{% else %}<p>Cada partida aporta dos resultados, uno por jugador. Las gráficas muestran lo conseguido frente a cada rival.</p>{% endif %}
+{% include "timeline.html" %}
+<div class="heading" id="charts-heading">
+<p>Selecciona una barra para ver las partidas y filtrar la evolución.</p>
+<button type="button" class="ghost" id="order" aria-pressed="false">Mayor a menor ↓</button>
+</div>
+<div class="charts">
+{% for title, rows in charts %}
+<section data-group="{% if forloop.first %}faction{% elif forloop.counter == 2 %}rival{% elif selected %}map{% else %}player{% endif %}">
+<small class="indicator">{{ indicator }}</small><h2>{{ title }}</h2>
+<div class="entries">
+{% for row in rows %}
+<button type="button" class="entry" aria-pressed="false" data-label="{{ row.label }}"
+        data-rate="{{ row.rate }}" data-wins="{{ row.wins }}" data-score="{{ row.score }}"
+        data-points="{{ row.points }}" data-tactics="{{ row.tactics }}" data-count="{{ row.count }}"
+        data-average="{{ row.average|stringformat:".1f" }}">
+    <b>{{ row.value }}{% if metric == "rate" %}%{% endif %}</b>
+    <span class="label">{% if forloop.parentloop.first %}<img loading="lazy" src="{% url 'faction-image' row.label|artwork %}" alt="">{% endif %}{{ row.label }}</span>
+    <span class="track"><i style="width:{{ row.width }}%"></i></span>
+    <span>{{ row.count }} partida{{ row.count|pluralize:"s" }} · {{ row.wins }} V / {{ row.draws }} E / {{ row.losses }} D · {{ row.score }} PV</span>
+</button>
+{% endfor %}
+</div>
+</section>
+{% endfor %}</div>
+{% include "analysis_script.html" %}
+{% else %}<section>Las gráficas aparecerán al confirmar la primera partida.</section>{% endif %}
+{% endblock %}

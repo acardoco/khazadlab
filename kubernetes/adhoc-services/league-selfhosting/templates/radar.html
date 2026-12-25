@@ -1,0 +1,115 @@
+<style>
+.overview{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:stretch;margin-bottom:20px}
+.overview section{margin:0}
+.overview .cards section{display:flex;flex-direction:column;justify-content:center}
+.radar-panel{padding:18px;min-width:0}
+.radar-plot{position:relative;max-width:510px;margin:auto;height:310px}
+.radar-plot canvas{width:100%;height:100%;display:block}
+.radar-plot button{position:absolute;background:transparent;color:#dae4e2;font-weight:500;
+ font-size:14px;line-height:1.3;transform:translate(-50%,-50%);border:1px solid transparent;
+ padding:4px 6px;max-width:24%;min-width:66px}
+.radar-plot button strong{display:block;color:#86e2cd;font-size:16px}
+.radar-plot button:hover,.radar-plot button[aria-pressed=true]{border-color:#e4c18588;background:#283336;color:var(--gold)}
+.radar-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;font-size:14px}
+.radar-legend span{overflow-wrap:anywhere}
+.radar-legend span:before{display:inline-block;content:"";border-top:3px solid #86e2cd;width:20px;vertical-align:middle;margin-right:6px}
+.radar-legend .mean:before{border-top:2px dashed var(--gold)}
+.radar-panel p{text-align:center;margin:8px 0 0}
+#radar-detail{font-size:14px;min-height:22px;color:var(--gold)}
+@media(max-width:900px){.overview{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:550px){.radar-panel{padding:12px 6px}.radar-plot button{font-size:12px;padding:3px}.radar-plot{height:268px}}
+</style>
+<section class="radar-panel">
+<div class="radar-legend">
+{% if selected %}<span>{{ selected }}</span><span class="mean">Media por jugador</span>
+{% else %}<span>Media por jugador</span>{% endif %}
+</div>
+<div class="radar-plot">
+<canvas id="radar" aria-label="Rendimiento por jugador" role="img"></canvas>
+{% for axis in radar %}
+<button type="button" data-axis="{{ axis.key }}">{{ axis.label }}<strong>{{ axis.value|floatformat:"-1" }}{% if axis.key == "rate" %}%{% endif %}</strong></button>
+{% endfor %}
+</div>
+<p id="radar-detail" aria-live="polite"></p>
+<p class="muted">El borde marca el máximo por jugador en cada eje. Pulsa una métrica para explorarla.</p>
+</section>
+{{ radar|json_script:"radar-data" }}
+<script>
+(() => {
+    const axes = JSON.parse(document.getElementById('radar-data').textContent)
+    const canvas = document.getElementById('radar')
+    const ctx = canvas.getContext('2d')
+    const labels = canvas.parentElement.querySelectorAll('button')
+    const selector = document.querySelector('[name="metric"]')
+    const personal = Boolean(document.querySelector('[name="jugador"]').value)
+    const angles = axes.map((_,i) => i*2*Math.PI/axes.length - Math.PI/2)
+    function draw() {
+        const w = canvas.clientWidth
+        const h = canvas.clientHeight
+        const scale = window.devicePixelRatio || 1
+        canvas.width = w*scale
+        canvas.height = h*scale
+        ctx.scale(scale,scale)
+        const radius = Math.min(w*0.275, h/2-56)
+        const position = (i, ratio) => [
+            w/2 + Math.cos(angles[i])*radius*ratio,
+            h/2 + Math.sin(angles[i])*radius*ratio
+        ]
+        function polygon(points, color, fill, width=1) {
+            ctx.beginPath()
+            points.forEach(([x,y])=>ctx.lineTo(x,y))
+            ctx.closePath()
+            ctx.lineWidth = width
+            ctx.strokeStyle = color
+            ctx.fillStyle = fill
+            ctx.fill()
+            ctx.stroke()
+        }
+        for (const step of [1,.75,.5,.25]) {
+            polygon(axes.map((_,i)=>position(i,step)),'#506066','#263a401c')
+        }
+        axes.forEach((axis,i)=>{
+            const [x,y] = position(i,1)
+            ctx.beginPath()
+            ctx.moveTo(w/2,h/2)
+            ctx.lineTo(x,y)
+            ctx.strokeStyle = '#506066'
+            ctx.stroke()
+            labels[i].style.left = w/2 + Math.sign(Math.cos(angles[i]))*(i%3 ? w*.375 : 0)+'px'
+            labels[i].style.top = h/2 + Math.sin(angles[i])*(radius+29)+'px'
+        })
+        const vertices = key => axes.map((axis,i)=>position(i,axis.max ? axis[key]/axis.max : 0))
+        const points = vertices('value')
+        polygon(points,'#86e2cd','#49c3ad42',2)
+        if (personal) {
+            ctx.setLineDash([5,4])
+            polygon(vertices('mean'),'#eac48b','#eac48b10',2)
+            ctx.setLineDash([])
+        }
+        for (const [x,y] of points) {
+            ctx.beginPath()
+            ctx.arc(x,y,4,0,Math.PI*2)
+            ctx.fillStyle = '#86e2cd'
+            ctx.fill()
+        }
+    }
+    function highlight(key) {
+        const axis = axes.find(a=>a.key===key)
+        const format = number => number.toLocaleString('es-ES') + (key==='rate' ? '%' : '')
+        document.getElementById('radar-detail').textContent =
+            axis.label+' · Media '+format(axis.mean)+' · Máximo '+format(axis.max)
+        labels.forEach(button => button.setAttribute('aria-pressed',String(button.dataset.axis===key)))
+    }
+    for (const button of labels) {
+        button.onclick = () => {
+            selector.value = button.dataset.axis
+            selector.dispatchEvent(new Event('change'))
+        }
+        button.onmouseenter = button.onfocus = () => highlight(button.dataset.axis)
+        button.onmouseleave = button.onblur = () => highlight(selector.value)
+    }
+    selector.addEventListener('change',()=>highlight(selector.value))
+    highlight(selector.value)
+    new ResizeObserver(draw).observe(canvas)
+})()
+</script>

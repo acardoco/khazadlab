@@ -1,0 +1,91 @@
+{% if form or preparation %}
+<style>
+select[hidden],.frame[hidden],.avatar[hidden]{display:none}
+button.faction-pick{width:100%;margin:7px 0;justify-content:space-between;font-size:16px;color:#ffe4ae;min-height:74px;padding:12px 18px}
+button.faction-pick:hover,button.faction-pick[aria-pressed=true]{border-color:#ffe0a0;box-shadow:inset 0 0 0 1px #ffe0a0}
+.faction-pick:before{background:linear-gradient(90deg,#0b1118f7,#0b111849)}
+.faction-pick .painting{z-index:-2}
+#faction-dialog{background:#121b21;color:#f5eee1;border:1px solid #d5ab66;border-radius:10px;width:min(860px,94vw);padding:20px;max-height:88dvh}
+#faction-dialog::backdrop{background:#03070bd9}
+#faction-dialog header{position:sticky;top:-20px;background:#121b21;z-index:1;padding:12px 0}
+#faction-dialog .options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px}
+#faction-dialog .frame{margin:0;min-height:98px}
+#faction-dialog .frame span{max-width:70%}
+</style>
+<script>
+(() => {
+    const fields = document.querySelectorAll('select[name$="faction"]')
+    if (!fields.length || !window.HTMLDialogElement) return
+    const dialog = document.createElement('dialog')
+    dialog.id = 'faction-dialog'
+    dialog.setAttribute('aria-labelledby','faction-title')
+    dialog.innerHTML = `<header><div class="heading"><h2 id="faction-title">Elegir facción</h2>
+        <button type="button" class="ghost">Cerrar</button></div>
+        <input type="search" aria-label="Buscar facción" placeholder="Buscar facción"></header>
+        <div class="options"></div><p hidden>Sin coincidencias.</p>`
+    document.body.append(dialog)
+    const grid = dialog.querySelector('.options')
+    const search = dialog.querySelector('input')
+    dialog.querySelector('button').onclick = () => dialog.close()
+    search.oninput = () => {
+        for (const tile of grid.children) {
+            tile.hidden = !tile.textContent.toLowerCase().includes(search.value.trim().toLowerCase())
+        }
+        dialog.querySelector('p').hidden = Boolean(grid.querySelector('button:not([hidden])'))
+    }
+    function tileFor(name) {
+        const tile = document.createElement('button')
+        tile.type = 'button'
+        tile.className = 'frame faction-pick'
+        const image = new Image()
+        image.alt = ''
+        image.loading = 'lazy'
+        image.className = 'painting'
+        image.src = '/arte/' + (name.toLowerCase().replaceAll(' ', '-') || 'aqshy') + '.jpg'
+        const text = document.createElement('span')
+        text.textContent = name || 'Sin facción'
+        tile.append(image,text)
+        return tile
+    }
+    for (const field of fields) {
+        const picker = tileFor(field.value)
+        const label = field.labels[0]
+        picker.setAttribute('aria-haspopup','dialog')
+        function refresh(){
+            const tile = tileFor(field.value)
+            picker.replaceChildren(...tile.childNodes)
+            picker.setAttribute('aria-label', label.textContent + ' ' + picker.textContent)
+            picker.append('⌄')
+        }
+        field.hidden = true
+        field.after(picker)
+        label.htmlFor = picker.id = field.id+'-picker'
+        refresh()
+        field.addEventListener('change',refresh)
+        picker.onclick = () => {
+            grid.replaceChildren()
+            search.value = ''
+            for (const option of field.options) {
+                if (!option.value && field.required) continue
+                const tile = tileFor(option.value)
+                tile.setAttribute('aria-pressed',String(option.selected))
+                tile.onclick = () => {
+                    field.value = option.value
+                    field.dispatchEvent(new Event('change', {bubbles:true}))
+                    dialog.close()
+                }
+                grid.append(tile)
+            }
+            search.oninput()
+            dialog.showModal()
+            dialog.scrollTop = 0
+            search.focus()
+        }
+        field.addEventListener('invalid', event => {
+            event.preventDefault()
+            picker.click()
+        })
+    }
+})()
+</script>
+{% endif %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<header><small>Jornada {{ fixture.round_number }} · {{ fixture.battleplan }}</small>
+<h1>{{ user }} vs {{ rival }}</h1>
+{{ fixture.start|date:"j M Y" }} – {{ fixture.end|date:"j M Y" }} · <a href="/calendario/">Calendario</a></header>
+<main><div>
+<section>
+{% if match %}{% include "frame.html" with player=user faction=faction %}
+{% else %}{% include "frame.html" with player=user faction=preparation.faction.value preview=True %}{% endif %}
+{% if match %}<pre>{{ army|default:"Sin lista" }}</pre>
+{% else %}
+{% if faction %}<p>Guardado para esta jornada. Puedes editarlo hasta enviar el resultado.</p>{% endif %}
+<form method="post">{% csrf_token %}{{ preparation.as_p }}
+<button name="action" value="prepare">Guardar ejército</button></form>
+<p>La facción habitual de tu perfil se mantiene. Las listas se muestran al rival cuando ambos guardéis y se publican tras confirmar el resultado.</p>
+{% endif %}</section>
+<section>
+{% if ready %}{% include "frame.html" with player=rival faction=rival_faction %}<pre>{{ rival_army|default:"Sin lista" }}</pre>
+{% elif rival_faction %}Tu rival ya ha guardado su ejército. Guarda el tuyo para ver ambas listas.
+{% else %}Esperando a que {{ rival }} elija facción.{% endif %}</section>
+</div><div>
+<section><h2>Resultado</h2>
+{% if match %}
+<p>{{ match.reporter }} · {{ match.score }} PV · {{ match.tactics }} tácticas</p>
+<p>{{ match.opponent }} · {{ match.rival_score }} PV · {{ match.rival_tactics }} tácticas</p>
+{% if match.result == "D" %}Empate{% elif match.result == "W" %}Victoria de {{ match.reporter }}{% else %}Victoria de {{ match.opponent }}{% endif %}
+{% if match.confirmed %}<p>Resultado confirmado · <a href="/listas/#g{{ match.pk }}">Ver listas</a></p>
+{% elif user == match.opponent %}<form method="post" action="/resolver/{{ match.pk }}/">{% csrf_token %}
+<p><button name="action" value="accept">Confirmar</button> <button name="action" value="reject">Rechazar</button></p></form>
+{% else %}<p>Pendiente de confirmación de {{ rival }}.</p>{% endif %}
+{% elif ready %}
+<p>Cualquiera de los dos puede registrar el marcador. El resultado se calcula por PV y el rival lo confirma.</p>
+<form method="post">{% csrf_token %}{{ score_form.as_p }}<button name="action" value="score">Enviar resultado</button></form>
+{% else %}Podréis registrar el marcador cuando ambos hayáis guardado vuestra facción. Las listas son opcionales.{% endif %}
+</section></div></main>
+{% include "preview.html" %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% load art %}
+<div class="frame {{ size }}" {% if preview %}id="preview"{% endif %}>
+    <img class="painting" src="{% url 'faction-image' faction|artwork %}" alt="" loading="lazy">
+    {% photo_url player as photo %}
+    {% if photo or preview %}<img class="avatar" {% if photo %}src="{{ photo }}"{% else %}hidden{% endif %} alt="">{% endif %}
+    <div><strong>{{ player }}</strong><span class="caption">{{ faction|default:"" }}</span></div>
+</div>

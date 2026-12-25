@@ -1,0 +1,98 @@
+{% load art %}
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liga de los Reinos · Khazadlab</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#edc789;--line:#cfa97238;--muted:#bcbebc}
+body{margin:auto;padding:0 4% 4rem;max-width:1360px;background:radial-gradient(ellipse at 60% 0,#223037,transparent 58rem),#0e1216;color:#f5eee1;font:16px/1.5 system-ui;min-height:100vh}
+nav,form.inline,.heading{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav{padding:18px 0;gap:clamp(12px,2vw,32px);font-size:15px}
+nav a:first-child{margin-right:auto;font:bold 17px Georgia;letter-spacing:3px;color:var(--gold)}
+nav a{color:inherit;text-decoration:none;overflow-wrap:anywhere}
+a,small,th,td:last-child{color:var(--gold)}
+a:hover{color:white;text-decoration:underline}
+h1,h2{font-family:Georgia,serif;font-weight:400;margin:0 0 16px;line-height:1.12;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,5vw,68px);margin-top:12px}
+h2{font-size:clamp(23px,2.4vw,31px)}
+header{padding:28px 0}
+small{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:22px;align-items:start}
+section{overflow:auto;padding:clamp(14px,2.4vw,29px);background:#171f24;border:1px solid var(--line);border-radius:8px;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums}
+td,th{padding:10px 5px;border-bottom:1px solid #ffffff15}
+th{font-size:13px;font-weight:600}
+td:nth-child(2){text-align:left;overflow-wrap:anywhere;max-width:30vw}
+input,select,button,.button,textarea{font:inherit;border:1px solid #ffffff30;border-radius:5px;padding:10px 13px;background:#101719;color:inherit}
+input,select,textarea{width:100%;margin:6px 0}
+button,.button{background:var(--gold);color:#171c1e;cursor:pointer;text-decoration:none;font-weight:600;display:inline-block}
+button:hover,.button:hover{background:#ffdfaa;color:#111;text-decoration:none}
+button:disabled{opacity:.5}
+nav button,.ghost{font-size:14px;background:transparent;color:var(--gold);border-color:var(--line);padding:7px 12px}
+.helptext,ul,.muted{font-size:14px;color:var(--muted)}
+.errorlist{color:#ffada0}
+p,td{overflow-wrap:anywhere}
+summary{cursor:pointer}
+details{padding:12px 0;border-bottom:1px solid #ffffff24}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b9e9d8}
+.frame,.hero{position:relative;isolation:isolate;overflow:hidden;background:#171c21;border:1px solid #b5986370;border-radius:6px;display:flex;align-items:center}
+.painting{
+ position:absolute;inset:0 0 0 auto;z-index:-2;height:100%;width:auto;max-width:100%;
+ aspect-ratio:2/1;object-fit:cover;object-position:center 38%;
+ transform:scaleX(-1);filter:brightness(1.55);
+ mask-image:linear-gradient(to left,transparent,#000 32%)
+}
+.painting[src*="helsmiths"],.painting[src*="ironjawz"]{transform:none;filter:none;mask-image:linear-gradient(to right,transparent,#000 32%)}
+.painting[src*="khazalite"],.painting[src*="aqshy"]{filter:none}
+.painting[src*="helsmiths"]{object-position:center 25%}
+.frame:before,.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b1118 0%,#0c141be8 22%,#0b111830 77%,#10182014)}
+.frame{padding:16px 20px;min-height:126px;text-align:left;text-shadow:0 1px 5px #000;margin-bottom:18px}
+.frame strong{font:normal 28px Georgia;overflow-wrap:anywhere}
+.frame>div{max-width:76%}
+.caption{display:block;color:#ffdc9e;font-size:14px;text-shadow:0 1px 3px #000}
+.frame.compact{min-height:62px;padding:8px 12px;margin:0;border-left:3px solid #d5ab66}
+.compact strong{font-size:19px;color:#fff4de}
+.compact .caption{font-size:12px}
+.frame.large{min-height:220px;padding:28px}
+.frame.large strong{font-size:clamp(30px,5vw,56px)}
+.hero{padding:clamp(22px,4vw,56px);min-height:240px;margin:6px 0 24px;text-shadow:0 2px 6px #000}
+.hero:after,.frame.large:after{content:"";position:absolute;inset:7px;border:1px solid #efcc8d52;pointer-events:none}
+.hero .painting{object-position:center 30%}
+.heading{justify-content:space-between;margin-bottom:16px}
+.heading h2{margin:0}
+.board{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+.board section{padding:clamp(12px,1.6vw,22px)}
+.rank td{padding:5px 4px}
+.rank td:nth-child(2){width:48%}
+.rank a{text-decoration:none}
+.rank a:hover .frame{border-color:var(--gold)}
+.rank td>strong,.rank td:first-child{color:var(--gold)}
+.pairs{font-size:14px}
+.pairs td{width:38%;text-align:left;vertical-align:top}
+.pairs td:first-child{width:24%;font-weight:600}
+.pairs a{display:block;text-decoration:none}
+.pairs a:hover{text-decoration:underline}
+.pairs span{display:block;font-size:12px;color:#c5cfcd}
+.pairs .open{color:#8fddc1}
+@media(max-width:1030px){.board{display:block}}
+@media(max-width:740px){
+ main{display:block}nav{font-size:14px;padding:12px 0}nav a:first-child{width:100%}
+ .hero{min-height:200px}.hero:before{background:linear-gradient(90deg,#0b1118ed,#0b111850)}
+ .frame.compact{padding:6px;min-height:68px}.compact strong{font-size:16px}
+ .compact .caption{font-size:11px}.rank{font-size:13px}.rank td,.rank th{padding:5px 2px}
+ .rank td:nth-child(2){max-width:34vw}.pairs{font-size:13px}
+}
+.avatar{width:52px;aspect-ratio:1;object-fit:contain;background:#101719;border-radius:22%;border:2px solid #e6c382;box-shadow:0 2px 6px #0007;flex:none;margin-right:12px}
+.large .avatar{width:clamp(54px,9vw,100px)}.compact .avatar,.profile-link .avatar{width:34px;margin-right:7px}
+.profile-link{display:flex;align-items:center}.frame>div{min-width:0}input[type=checkbox]{width:auto;accent-color:var(--gold)}
+@media(max-width:600px){.compact .avatar{width:25px}.frame.large{padding:16px}}
+</style></head>
+<body>
+<nav><a href="/">♜ KHAZADLAB</a><a href="/">Liga</a><a href="/calendario/">Calendario</a><a href="/analisis/">Análisis</a><a href="/listas/">Unidades</a>
+{% if user.is_authenticated %}{% photo_url user as avatar %}<a class="profile-link" href="/perfil/">{% if avatar %}<img class="avatar" src="{{ avatar }}" alt="">{% endif %}{{ user.username }} · Perfil</a>
+<form method="post" action="/logout/">{% csrf_token %}<button>Salir</button></form>
+{% else %}<a href="/login/">Entrar</a><a class="button" href="/registro/">Crear cuenta</a>{% endif %}
+</nav>
+{% block content %}{% endblock %}
+{% include "factions.html" %}</body></html>

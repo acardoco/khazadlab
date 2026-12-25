@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<header><h1>{{ title }}</h1>{{ game.fixture|default:"" }}</header>
+<section>
+{% include "frame.html" with player=user faction=active_faction size="large" preview=True %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button>Guardar</button></form>
+{% if game %}<p>La lista es pública y actualizará las estadísticas de unidades.</p>
+{% else %}<p>La facción habitual se propone al registrar partidas nuevas. Puedes cambiarla en cada encuentro.</p>{% endif %}</section>
+{% include "preview.html" %}
+{% endblock %}

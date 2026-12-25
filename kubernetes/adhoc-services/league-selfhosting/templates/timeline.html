@@ -1,0 +1,18 @@
+<section id="timeline">
+<small>Explorar jornadas</small><h2 id="evolution"></h2>
+<div class="heading"><span id="scope"></span><button type="button" id="reset" class="ghost" hidden>Ver todas las jornadas</button></div>
+<div class="strip"><button type="button" id="back" aria-label="Jornada anterior">←</button>
+<button type="button" id="forward" aria-label="Jornada siguiente">→</button></div>
+<div id="bars"></div>
+<label>Jornada <output id="current"></output><input type="range" min="0" value="0" id="scrub"></label>
+<div id="detail" aria-live="polite"></div>
+</section>
+<style>
+#bars{height:200px;display:flex;align-items:end;gap:6px;overflow-x:auto;margin:18px 0}
+#bars button{flex:1;min-width:52px;padding:0;border:0;background:#ffffff0b;color:#f4eddc;white-space:pre-line;font-size:13px;border-radius:6px}
+#bars button[aria-pressed=true]{background:linear-gradient(#f2cf95,#a96c3a);color:#101719}
+#bars button:hover{outline:1px solid #ecc489;outline-offset:-2px}
+#scrub{accent-color:#ecc489;width:100%;padding:0}
+#detail a{display:block;padding:10px 0}
+</style>
+{{ games|json_script:"timeline-data" }}

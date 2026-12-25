@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load art %}
+{% block content %}
+<header class="hero">
+<img class="painting" src="{% url 'faction-image' user.profile.faction|artwork %}" alt="">
+<div><small>{{ league.game }}</small><h1>{{ league.name }}</h1>
+Victoria · 3 puntos &nbsp; Empate · 1 &nbsp; Derrota · 0
+{% if member %}<p>{% if rivals %}<a href="#mis-partidas">Mis partidas ↓</a> &nbsp; · &nbsp; {% endif %}<a href="/analisis/?jugador={{ user.username|urlencode }}">Ver mi rendimiento ↗</a></p>{% endif %}
+</div></header>
+<div class="board"><div>
+<section><h2>Clasificación</h2>
+<table class="rank"><tr><th>#</th><th>Jugador</th><th>V</th><th>E</th><th>D</th><th>Pts</th><th>PV</th><th>Tác.</th></tr>
+{% for row in rows %}
+<tr><td>{{ forloop.counter }}</td><td><a href="/analisis/?jugador={{ row.player|urlencode }}">{% include "frame.html" with player=row.player faction=row.faction size="compact" %}</a></td><td>{{ row.wins }}</td><td>{{ row.draws }}</td><td>{{ row.losses }}</td><td><strong>{{ row.points }}</strong></td><td>{{ row.score }}</td><td>{{ row.tactics }}</td></tr>
+{% empty %}<tr><td colspan="8">Todavía no hay jugadores.</td></tr>{% endfor %}
+</table><p class="muted">Pts · Liga   PV · Puntos de partida   Tác. · Tácticas</p></section>
+<section><h2>Últimas partidas</h2>
+{% for match in recent %}<p>{{ match.reporter }} · {{ match.get_result_display }} frente a {{ match.opponent }} · <a href="/listas/#g{{ match.pk }}">Listas</a></p>
+{% empty %}Sin partidas confirmadas.{% endfor %}</section>
+</div><div>
+{% if member %}
+{% for match in pending %}
+<section><h2>Confirma la partida</h2><p>{{ match.reporter }} ha indicado su resultado frente a ti — {{ match.get_result_display }}.</p>
+<p>{{ match.fixture|default:"" }}</p><p>{{ match.reporter }} · {{ match.faction }} · {{ match.score }} PV · {{ match.tactics }} tácticas<br>Tú · {{ match.rival_faction }} · {{ match.rival_score }} PV · {{ match.rival_tactics }} tácticas</p>
+<form class="inline" method="post" action="/resolver/{{ match.pk }}/">{% csrf_token %}
+<button name="action" value="accept">Confirmar</button><button name="action" value="reject">Rechazar</button></form></section>
+{% endfor %}
+{% if not scheduled %}<section><h2>Registrar partida</h2>
+{% if rows|length > 1 %}
+<form method="post" action="/partida/">{% csrf_token %}{{ form.as_p }}<button>Enviar al rival</button></form>
+{% else %}Falta un rival para jugar.{% endif %}
+</section>{% endif %}
+{% for match in sent %}<p>{{ match.get_result_display }} contra {{ match.opponent }} · Pendiente</p>{% endfor %}
+{% else %}
+<section>
+{% if closed %}<h2>Inscripción cerrada</h2>
+{% else %}
+<h2>Inscripción abierta</h2>
+{% if scheduled %}<p>Al apuntarte tendrás {% widthratio rows|length 1 2 %} partidas, dos por rival. Puedes jugarlas en cualquier orden hasta el {{ deadline|date:"j \d\e F \d\e Y" }}.</p>{% endif %}
+{% if user.is_authenticated %}<form method="post" action="/unirse/">{% csrf_token %}<button>Apuntarme</button></form>
+{% else %}<a class="button" href="/registro/">Crear cuenta</a> o <a href="/login/">inicia sesión</a> para apuntarte.{% endif %}
+{% endif %}
+</section>{% endif %}
+
+{% if rivals %}
+<section>
+<div class="heading" id="mis-partidas"><h2>Mis partidas</h2><a href="/calendario/">Calendario ↗</a></div>
+<small>{{ rivals|length }} rivales · {{ total_games }} partidas</small>
+<p class="muted">Elige cualquier jornada para preparar tu lista o registrar el resultado.</p>
+<table class="pairs"><tr><th>Rival</th><th>Ida</th><th>Vuelta</th></tr>
+{% for rival, games in rivals %}
+<tr><td>{{ rival }}</td>
+{% for game in games %}
+<td><a href="/encuentro/{{ game.pk }}/">J{{ game.round_number }} · {{ game.battleplan }}
+{% if game.match.confirmed %}
+<span>{% if game.match.result == "D" %}Empate{% elif game.match.reporter == user and game.match.result == "W" or game.match.opponent == user and game.match.result == "L" %}Victoria{% else %}Derrota{% endif %}</span>
+{% elif game.match %}<span>Por confirmar</span>
+{% else %}<span class="open">Abrir partida ↗</span>{% endif %}</a></td>
+{% endfor %}</tr>{% endfor %}
+</table></section>{% endif %}
+</div></div>
+{% endblock %}

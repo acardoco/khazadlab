@@ -1,0 +1,153 @@
+<script>
+const allGames = JSON.parse(document.getElementById('timeline-data').textContent)
+const metric = document.querySelector('[name="metric"]')
+const order = document.getElementById('order')
+const reset = document.getElementById('reset')
+const bars = document.getElementById('bars')
+const detail = document.getElementById('detail')
+const scrub = document.getElementById('scrub')
+const back = document.getElementById('back')
+const forward = document.getElementById('forward')
+const drilldown = document.createElement('div')
+drilldown.className = 'chart-detail'
+let active = null
+let series = []
+let ascending = false
+
+function formatValue(value) {
+    return value.toLocaleString('es-ES', {maximumFractionDigits:1}) + (metric.value === 'rate' ? '%' : '')
+}
+
+function links(container, games) {
+    container.replaceChildren()
+    const seen = new Set()
+    for (const game of games) {
+        if (seen.has(game.pk)) continue
+        seen.add(game.pk)
+        const link = document.createElement('a')
+        link.href = '/listas/#g' + game.pk
+        link.textContent = 'J' + game.round + ' · ' + game.player + ' ' + game.score +
+            ' – ' + game.rivalScore + ' ' + game.rival + ' · ' + game.map + ' ↗'
+        container.append(link)
+    }
+}
+
+function show(index) {
+    const item = series[index]
+    scrub.value = index
+    back.disabled = index === 0
+    forward.disabled = index === series.length - 1
+    document.getElementById('current').value = item.round + ' · ' + formatValue(item.value)
+    Array.from(bars.children).forEach((bar,i) => bar.setAttribute('aria-pressed',String(i===index)))
+    const bar = bars.children[index]
+    bars.scrollLeft = bar.offsetLeft - bars.offsetLeft - (bars.clientWidth - bar.clientWidth)/2
+    links(detail,item.games)
+}
+
+function roundValue(games) {
+    const wins = games.filter(g => g.result === 'W').length
+    const points = games.reduce((sum,g) => sum + g.score, 0)
+    switch (metric.value) {
+        case 'wins': return wins
+        case 'rate': return Math.round(100*wins/games.length)
+        case 'average': return points/games.length
+        case 'score': return points
+        case 'points': return wins*3 + games.filter(g => g.result === 'D').length
+        case 'tactics': return games.reduce((sum,g) => sum + g.tactics, 0)
+    }
+}
+
+function timeline(games) {
+    const previous = series[Number(scrub.value)]?.round
+    const rounds = new Map()
+    for (const game of games) {
+        if (!rounds.has(game.round)) rounds.set(game.round,[])
+        rounds.get(game.round).push(game)
+    }
+    series = Array.from(rounds, ([round,items]) => ({
+        round, games:items, value:roundValue(items)
+    })).sort((a,b) => a.round - b.round)
+    const maximum = metric.value === 'rate' ? 100 : Math.max(1,...series.map(s=>s.value))
+    scrub.max = series.length - 1
+    bars.replaceChildren()
+    series.forEach((item,index) => {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.textContent = formatValue(item.value) + '\nJ' + item.round
+        button.style.height = 44 + 142*item.value/maximum + 'px'
+        button.title = 'Jornada ' + item.round + ' · ' + formatValue(item.value)
+        button.onclick = () => show(index)
+        bars.append(button)
+    })
+    const index = series.findIndex(item => item.round === previous)
+    show(index < 0 ? series.length - 1 : index)
+}
+
+function renderCharts() {
+    const indicator = metric.selectedOptions[0].textContent
+    document.getElementById('evolution').textContent = indicator + ' por jornada'
+    drilldown.remove()
+    for (const section of document.querySelectorAll('.charts section')) {
+        section.querySelector('.indicator').textContent = indicator
+        const entries = Array.from(section.querySelectorAll('.entry'))
+        const value = entry => Number(entry.dataset[metric.value])
+        const maximum = metric.value === 'rate' ? 100 : Math.max(1,...entries.map(value))
+        entries.sort((a,b) => (ascending ? 1 : -1)*(value(a)-value(b)) ||
+            b.dataset.count-a.dataset.count || a.dataset.label.localeCompare(b.dataset.label))
+        for (const entry of entries) {
+            entry.querySelector('b').textContent = formatValue(value(entry))
+            entry.querySelector('i').style.width = 100*value(entry)/maximum+'%'
+            entry.setAttribute('aria-pressed',String(active===entry))
+        }
+        section.querySelector('.entries').replaceChildren(...entries)
+    }
+    let games = allGames
+    reset.hidden = !active
+    let scope = 'Todas las partidas'
+    if (active) {
+        const section = active.closest('section')
+        const group = section.dataset.group
+        const label = active.dataset.label
+        games = allGames.filter(game => game[group] === label)
+        scope = section.querySelector('h2').textContent + ' · ' + label
+        links(drilldown,games)
+        if (group === 'rival' || group === 'player') {
+            const profile = document.createElement('a')
+            profile.href = '?jugador='+encodeURIComponent(label)+'&metric='+metric.value
+            profile.textContent = 'Ver perfil de '+label+' ↗'
+            drilldown.prepend(profile)
+        }
+        const jump = document.createElement('a')
+        jump.href = '#timeline'
+        jump.textContent = 'Ver evolución filtrada ↑'
+        drilldown.prepend(jump)
+        active.after(drilldown)
+    }
+    document.getElementById('scope').textContent = scope
+    timeline(games)
+}
+for (const entry of document.querySelectorAll('.entry')) {
+    entry.onclick = () => {
+        active = active === entry ? null : entry
+        renderCharts()
+        entry.focus({preventScroll:true})
+    }
+}
+order.onclick = () => {
+    ascending = !ascending
+    order.setAttribute('aria-pressed',String(ascending))
+    order.textContent = ascending ? 'Menor a mayor ↑' : 'Mayor a menor ↓'
+    renderCharts()
+}
+metric.onchange = () => {
+    const url = new URL(location.href)
+    url.searchParams.set('metric',metric.value)
+    history.replaceState(null,'',url)
+    renderCharts()
+}
+reset.onclick = () => {active = null; renderCharts()}
+scrub.oninput = () => show(Number(scrub.value))
+back.onclick = () => show(Number(scrub.value)-1)
+forward.onclick = () => show(Number(scrub.value)+1)
+renderCharts()
+</script>

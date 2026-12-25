@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.podium h2{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--gold)}
+.unit-link{display:flex;align-items:center;gap:10px;text-decoration:none}
+.unit-icon{display:inline-grid;place-items:center;flex:none;width:38px;aspect-ratio:1;border:1px solid #d4ae6977;
+ border-radius:50%;background:#10191e;color:#f8cc85;font:600 14px Georgia}
+.unit-icon img{width:72%;height:72%;filter:sepia(1) saturate(1.7)}
+.podium .unit-link{margin:12px 0;font:23px Georgia;color:#fff4db}
+.podium .unit-icon{width:56px;font-size:19px}
+#units td:nth-child(2){text-align:center}
+@media(max-width:600px){#ranking td,#ranking th{font-size:12px;padding:8px 3px}
+#units .unit-link{gap:4px}#units .unit-icon{width:25px;font-size:10px}}
+.podium section{background:linear-gradient(120deg,#354438,#192326);overflow-wrap:anywhere}
+.podium section:last-child{background:linear-gradient(120deg,#512d35,#192326)}
+#ranking button{margin:4px;padding:8px;font-size:14px}
+#ranking button[aria-pressed=false]{background:transparent;color:#ecc489}
+#ranking tr:hover{background:#ffffff0b}
+#ranking td:first-child{text-align:left;overflow-wrap:anywhere}
+meter{width:100%;display:block;accent-color:#83e0bb}
+details:target{outline:1px solid #ecc489;padding:14px}
+.armies{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+</style>
+<header><small>Toda la liga · Resultados confirmados</small><h1>Unidades</h1>
+Cada unidad suma un resultado por ejército que la incluye. Las copias repetidas cuentan solo para el total de usos.</header>
+{% if ranking %}
+<div class="podium" id="podium"></div>
+<section id="ranking"><h2>Clasificación de unidades</h2>
+<button data-key="played">Presencias</button><button data-key="copies">Copias</button>
+<button data-key="wins">Victorias</button><button data-key="losses">Derrotas</button>
+<button data-key="rate">% victorias</button>
+<label>Buscar unidad<input id="search" type="search" placeholder="Stardrake"></label>
+<label>Mínimo de presencias · <output id="minimum">1</output><input type="range" min="1" value="1" id="threshold"></label>
+<table><thead><tr><th>Unidad</th><th id="indicator">Presencias</th><th>V</th><th>E</th><th>D</th><th>% V</th></tr></thead>
+<tbody id="units"></tbody></table>
+<p id="empty" hidden>Sin unidades para estos filtros.</p>
+<p class="muted">Iconos de Lorc y Delapouite · <a href="https://game-icons.net/">Game-icons.net</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p></section>
+{{ ranking|json_script:"ranking-data" }}
+<script>
+const units = JSON.parse(document.getElementById('ranking-data').textContent)
+const podium = document.getElementById('podium')
+const threshold = document.getElementById('threshold')
+const search = document.getElementById('search')
+const table = document.getElementById('units')
+let metric = 'played'
+threshold.max = Math.max(...units.map(u => u.played))
+function element(tag, text) {
+    const node = document.createElement(tag)
+    node.textContent = text
+    return node
+}
+function unitLink(unit) {
+    const link = element('a','')
+    link.className = 'unit-link'
+    link.href = '#partidas'
+    link.onclick = () => filterLists(unit.name)
+    const badge = element('span','')
+    badge.className = 'unit-icon'
+    badge.setAttribute('aria-hidden','true')
+    if (unit.icon) {
+        const image = new Image()
+        image.alt = ''
+        image.src = unit.icon
+        badge.append(image)
+    } else {
+        const words = unit.name.split(' ')
+        const initials = words.length > 1 ? words[0][0] + words[1][0] : unit.name.slice(0,2)
+        badge.textContent = initials.toUpperCase()
+    }
+    link.append(badge,element('span',unit.name))
+    return link
+}
+for (const [key,label] of [['played','Más presente'],['wins','Más victorias'],['losses','Más derrotas']]) {
+    const best = Math.max(...units.map(u => u[key]))
+    const card = document.createElement('section')
+    const heading = document.createElement('h2')
+    heading.append(element('small',label),element('span',best))
+    card.append(heading)
+    if (best) {
+        for (const unit of units.filter(u=>u[key]===best)) card.append(unitLink(unit))
+    } else {
+        card.append('—')
+    }
+    podium.append(card)
+}
+function update() {
+    document.getElementById('minimum').value = threshold.value
+    const rows = units.filter(u => u.played >= Number(threshold.value) &&
+        u.name.toLowerCase().includes(search.value.trim().toLowerCase()))
+    rows.sort((a,b) => b[metric]-a[metric] || b.played-a.played || a.name.localeCompare(b.name))
+    document.getElementById('empty').hidden = rows.length > 0
+    table.replaceChildren()
+    for (const unit of rows) {
+        const row = table.insertRow()
+        row.insertCell().append(unitLink(unit))
+        const value = row.insertCell()
+        value.textContent = unit[metric] + (metric === 'rate' ? '%' : '')
+        const bar = document.createElement('meter')
+        bar.max = metric === 'rate' ? 100 : Math.max(1,rows[0][metric])
+        bar.value = unit[metric]
+        value.append(bar)
+        for (const stat of [unit.wins,unit.draws,unit.losses,unit.rate+'%']) row.insertCell().textContent = stat
+    }
+}
+for (const button of document.querySelectorAll('#ranking button')) {
+    button.onclick = () => {
+        metric = button.dataset.key
+        document.getElementById('indicator').textContent = button.textContent
+        for (const other of document.querySelectorAll('#ranking button'))
+            other.setAttribute('aria-pressed',String(other === button))
+        update()
+    }
+}
+search.oninput = threshold.oninput = update
+document.querySelector('#ranking button').click()
+</script>
+{% else %}<section>Añade una lista a una partida confirmada para abrir la clasificación.</section>{% endif %}
+<section id="partidas"><h2>Listas por partida</h2>
+<button onclick="filterLists('')">Ver todas</button> <span id="filter"></span>
+{% for game in matches %}
+<details id="g{{ game.pk }}" data-units="{{ game.unit_keys }}">
+<summary>{% if game.fixture %}J{{ game.fixture.round_number }} · {% endif %}{{ game.reporter }} vs {{ game.opponent }} · {{ game.score }}–{{ game.rival_score }} PV</summary>
+<p>{{ game.fixture.battleplan }}</p><div class="armies">
+<div>{% include "frame.html" with player=game.reporter faction=game.faction %}<pre>{{ game.army|default:"Sin lista" }}</pre>
+{% if game.reporter == user %}<a href="/listas/{{ game.pk }}/">Editar mi ejército</a>{% endif %}</div>
+<div>{% include "frame.html" with player=game.opponent faction=game.rival_faction %}<pre>{{ game.rival_army|default:"Sin lista" }}</pre>
+{% if game.opponent == user %}<a href="/listas/{{ game.pk }}/">Editar mi ejército</a>{% endif %}</div></div>
+</details>{% empty %}Sin partidas confirmadas.{% endfor %}</section>
+<script>
+function filterLists(name) {
+    document.getElementById('filter').textContent = name
+    for (const game of document.querySelectorAll('details')) {
+        game.hidden = Boolean(name) && !JSON.parse(game.dataset.units).includes(name)
+        game.open = Boolean(name) && !game.hidden
+    }
+}
+function openGame() {
+    const game = document.getElementById(location.hash.slice(1))
+    if (game && game.tagName === 'DETAILS') game.open = true
+}
+openGame()
+window.addEventListener('hashchange',openGame)
+</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+<script>
+const factionField = document.querySelector('select[name$="faction"]')
+const preview = document.getElementById('preview')
+if (factionField && preview) {
+    factionField.addEventListener('change', () => {
+        const name = factionField.value
+        const slug = name.toLowerCase().replaceAll(' ', '-') || 'aqshy'
+        preview.querySelector('.painting').src = '/arte/' + slug + '.jpg'
+        preview.querySelector('.caption').textContent = name
+    })
+}
+</script>
+<script>
+const photoField = document.getElementById('id_photo')
+if (photoField) {
+    const portrait = preview.querySelector('.avatar')
+    const removePhoto = document.getElementById('id_remove_photo')
+    const saved = portrait.getAttribute('src')
+    let temporary
+    removePhoto.closest('p').hidden = !saved
+    function updatePortrait() {
+        if (temporary) URL.revokeObjectURL(temporary)
+        const file = photoField.files[0]
+        temporary = file ? URL.createObjectURL(file) : null
+        const src = temporary || saved
+        portrait.hidden = !src || removePhoto.checked
+        if (src) portrait.src = src
+    }
+    photoField.onchange = () => {
+        removePhoto.checked = false
+        updatePortrait()
+    }
+    removePhoto.onchange = updatePortrait
+}
+</script>
