@@ -1,8 +1,7 @@
 hostname: rancher.khazadlab.es
+replicas: 1
 ingress:
+  extraAnnotations:
+    cert-manager.io/cluster-issuer: letsencrypt-dns
   tls:
-    source: letsEncrypt
-letsencrypt:
-  email: andres.cardosoc12@gmail.com
-  ingress:
-    class: traefik
+    source: secret

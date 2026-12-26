@@ -1,0 +1,44 @@
+# Limita quien puede conectarse al PostgreSQL de Immich (CloudNativePG).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: immich-pg-ingress
+  namespace: immich
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: immich-pg
+  policyTypes:
+    - Ingress
+  ingress:
+    # Immich y los Jobs del namespace. Los pods del CronJob immich-pg-dump no
+    # tienen labels propias, asi que se usa la que Kubernetes pone a cada Job.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: immich
+              app.kubernetes.io/name: server
+        - podSelector:
+            matchExpressions:
+              - key: batch.kubernetes.io/job-name
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 5432
+    # Operador de CNPG (8000 = estado de la instancia) y replicas del propio
+    # cluster, por si algun dia hay mas de una instancia.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudnative-pg
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: immich-pg
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 8000

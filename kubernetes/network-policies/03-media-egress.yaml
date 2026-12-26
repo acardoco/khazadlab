@@ -1,0 +1,40 @@
+# Los pods de media pueden hablar entre ellos, resolver DNS y salir a Internet,
+# pero no abrir conexiones a otros namespaces ni a la LAN.
+# No limita la entrada: Traefik y las IP de MetalLB siguen funcionando igual.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: media-egress
+  namespace: media
+spec:
+  # Vacio = todos los pods del namespace
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    # Entre pods de media
+    - to:
+        - podSelector: {}
+    # DNS del cluster
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Internet, sin rangos privados
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16
