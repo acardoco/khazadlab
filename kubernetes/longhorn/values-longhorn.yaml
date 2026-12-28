@@ -1,4 +1,8 @@
 defaultSettings:
   defaultReplicaCount: 1
+defaultBackupStore:
+  backupTarget: cifs://192.168.1.65/backups
+  backupTargetCredentialSecret: longhorn-smb-backup
+  pollInterval: 300
 persistence:
   defaultDiskPath: "/nfs-data"

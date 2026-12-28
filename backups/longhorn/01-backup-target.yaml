@@ -1,0 +1,15 @@
+# Destino de los backups de Longhorn: el NAS, por SMB.
+# No se usa NFS porque Longhorn exige NFSv4 y el NAS solo sirve NFSv3.
+# Longhorn crea dentro su propia carpeta "backupstore", asi que no choca con los
+# backups de Immich que hay en la misma carpeta compartida.
+# Mantener igual que defaultBackupStore en kubernetes/longhorn/values-longhorn.yaml
+apiVersion: longhorn.io/v1beta2
+kind: BackupTarget
+metadata:
+  name: default
+  namespace: longhorn-system
+spec:
+  backupTargetURL: cifs://192.168.1.65/backups
+  # Se crea con crear-secret.sh, no se guarda en git
+  credentialSecret: longhorn-smb-backup
+  pollInterval: 5m0s

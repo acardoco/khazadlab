@@ -1,0 +1,19 @@
+# Backup semanal de todos los volumenes de Longhorn.
+# El grupo "default" incluye cualquier volumen sin tareas propias, tambien los
+# que se creen en el futuro.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: backup-semanal
+  namespace: longhorn-system
+spec:
+  name: backup-semanal
+  task: backup
+  # Domingos a las 04:00, hora del master
+  cron: "0 4 * * 0"
+  # Copias que se guardan por volumen (4 = un mes)
+  retain: 4
+  # De uno en uno, para no cargar los mini PC
+  concurrency: 1
+  groups:
+    - default
