@@ -1,0 +1,89 @@
+# Copia al NAS, por SMB, los snapshots de etcd que k3s ya crea en el master.
+# Va en longhorn-system para reutilizar el Secret longhorn-smb-backup, que se
+# crea con backups/longhorn/crear-secret.sh
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-backup
+  namespace: longhorn-system
+spec:
+  # k3s crea los snapshots a las 00:00 y a las 12:00, hora del master
+  schedule: "30 0,12 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            node-role.kubernetes.io/etcd: "true"
+          tolerations:
+            # El master esta en cordon
+            - key: node.kubernetes.io/unschedulable
+              operator: Exists
+              effect: NoSchedule
+          containers:
+            - name: rclone
+              image: rclone/rclone:1.76.1
+              env:
+                - name: SRC
+                  value: /snapshots
+                # <remoto>:<carpeta compartida>/<ruta>
+                - name: DST
+                  value: nas:backups/k3s-etcd
+                # Snapshots automaticos que se guardan (60 = 30 dias)
+                - name: KEEP
+                  value: "60"
+                - name: RCLONE_CONFIG_NAS_TYPE
+                  value: smb
+                - name: RCLONE_CONFIG_NAS_HOST
+                  value: 192.168.1.65
+                - name: RCLONE_CONFIG_NAS_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: longhorn-smb-backup
+                      key: CIFS_USERNAME
+                - name: SMB_PASS
+                  valueFrom:
+                    secretKeyRef:
+                      name: longhorn-smb-backup
+                      key: CIFS_PASSWORD
+              command:
+                - /bin/sh
+                - -c
+              args:
+                - |
+                  set -eu
+
+                  # Falla si k3s lleva mas de un dia sin crear snapshots
+                  if [ -z "$(find "$SRC" -type f -name 'etcd-snapshot-*' -mmin -1440)" ]; then
+                    echo "ERROR: no hay snapshots de las ultimas 24 h" >&2
+                    exit 1
+                  fi
+
+                  # rclone exige la contraseña en su propio formato
+                  RCLONE_CONFIG_NAS_PASS="$(printf '%s\n' "$SMB_PASS" | rclone obscure -)"
+                  export RCLONE_CONFIG_NAS_PASS
+
+                  # Copia lo nuevo y lo relee del NAS para compararlo
+                  rclone copy "$SRC" "$DST" -v
+                  rclone check "$SRC" "$DST" --one-way --download
+
+                  # Rota solo los automaticos: los manuales (pre-upgrade...) se quedan
+                  files="$(rclone lsf "$DST" --files-only --include 'etcd-snapshot-*')"
+                  printf '%s\n' "$files" | sort -r | tail -n +"$((KEEP + 1))" |
+                    while read -r f; do
+                      rclone deletefile "$DST/$f" -v
+                    done
+              volumeMounts:
+                - name: snapshots
+                  mountPath: /snapshots
+                  readOnly: true
+          volumes:
+            - name: snapshots
+              hostPath:
+                path: /var/lib/rancher/k3s/server/db/snapshots
+                type: Directory

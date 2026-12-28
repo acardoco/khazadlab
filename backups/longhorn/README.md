@@ -8,7 +8,7 @@ Copia todos los volúmenes de Longhorn a la carpeta compartida `backups` del NAS
 - Incluye los volúmenes de servicios apagados y los que se creen en el futuro.
 
 No cubre las fotos de Immich ni los vídeos, que ya viven en el NAS, ni etcd
-(ver `backups/hosting/k3s-backup-to-nfs.sh`).
+(ver `backups/etcd`).
 
 ## Requisitos
 
