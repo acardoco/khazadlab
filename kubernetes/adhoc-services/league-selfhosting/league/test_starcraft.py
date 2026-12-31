@@ -21,7 +21,7 @@ class CampaignTest(TestCase):
 
     def report(self, **changes):
         data = dict(opponent=self.luis.pk, planet="", faction="Terran", rival_faction="Zerg",
-                    minerals=1000, rival_minerals=1000, result="W")
+                    limit=1000, minerals=1000, rival_minerals=1000, result="W")
         return self.client.post("/starcraft/partida/", {**data, **changes})
 
     def resolve(self, player, action="accept"):
@@ -217,17 +217,29 @@ class CampaignTest(TestCase):
         self.report(planet="")
         self.resolve(self.luis)
         self.client.post(f"/starcraft/acuerdo/{self.luis.pk}/")
-        self.assertContains(self.report(minerals=1001), "límite acordado")
-        self.assertContains(self.report(rival_minerals=1001), "límite acordado")
+        self.assertContains(self.report(minerals=1001), "límite de esta partida")
+        self.assertContains(self.report(rival_minerals=1001), "límite de esta partida")
+        self.assertContains(self.report(limit=2000), "aceptarlo los dos")
         self.client.force_login(self.luis.user)
         self.assertContains(self.client.get("/starcraft/"), "Aceptar 2.000")
         self.client.post(f"/starcraft/acuerdo/{self.ana.pk}/")
         self.assertContains(self.client.get("/starcraft/"), "2.000 acordados")
-        self.assertContains(self.report(opponent=self.ines.pk, minerals=1001), "límite acordado")
-        self.assertContains(self.report(opponent=self.ana.pk, minerals=2001), "límite acordado")
-        self.assertRedirects(self.report(opponent=self.ana.pk, minerals=2000), "/starcraft/#pendientes")
+        self.assertContains(self.report(opponent=self.ines.pk, limit=2000), "aceptarlo los dos")
+        self.assertContains(self.report(opponent=self.ana.pk, limit=2000, minerals=2001), "límite de esta partida")
+        self.assertRedirects(self.report(opponent=self.ana.pk, limit=2000, minerals=2000), "/starcraft/#pendientes")
         self.assertEqual(Battle.objects.get(confirmed=False).limit, 2000)
         self.assertEqual(Battle.objects.get(confirmed=True).limit, 1000)
+
+    def test_size_is_chosen_in_every_battle(self):
+        self.ana.ready_for_2000.add(self.luis)
+        self.luis.ready_for_2000.add(self.ana)
+        for limit in (2000, 1000, 2000):
+            self.assertRedirects(self.report(limit=limit, minerals=limit), "/starcraft/#pendientes")
+            self.resolve(self.luis)
+        self.assertEqual(list(Battle.objects.order_by("pk").values_list("limit", flat=True)), [2000, 1000, 2000])
+        self.assertContains(self.report(limit=1000, minerals=1001), "límite de esta partida")
+        for limit in ("", 1500):
+            self.assertIn("limit", self.report(limit=limit).context["battle_form"].errors)
 
     def test_neutral_challenge_and_control(self):
         self.assertEqual(Planet.objects.filter(owner=None).count(), 9)
@@ -240,7 +252,7 @@ class CampaignTest(TestCase):
         self.answer(self.luis, duel)
         self.assertEqual(duel.status, "accepted")
         self.assertContains(self.report(**data, opponent=self.ines.pk), "rival debe ser")
-        self.assertContains(self.report(**data, minerals=2000), "límite acordado")
+        self.assertContains(self.report(**data, minerals=2000), "límite de esta partida")
         self.assertEqual(self.report(**data).status_code, 302)
         self.resolve(self.luis, "reject")
         self.report(**data, result="L")

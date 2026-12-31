@@ -47,7 +47,7 @@ La ficha de cada planeta permite al dueño elegir entre el efecto del perfil, el
 
 En **StarCraft → Análisis** puedes ordenar la clasificación por planetas actuales o por victorias. Solo cuentan las partidas confirmadas de campaña, salvo que actives **Incluir partidas libres**. El porcentaje de victorias se calcula sobre todas las partidas del filtro, incluidos los empates. Los traspasos por abandono solo afectan al control del sector.
 
-- Cada pareja empieza con 1.000 minerales por jugador. En **Acuerdos** uno propone subir a 2.000 y el otro acepta. El cambio es permanente para esa pareja y solo afecta a partidas nuevas.
+- Cada pareja empieza con 1.000 minerales por jugador. En **Acuerdos** uno propone subir a 2.000 y el otro acepta. El acuerdo desbloquea los 2.000 para esa pareja, pero no obliga a usarlos. Al registrar cada partida se elige entre 1.000 y 2.000.
 - Los nueve planetas se pueden conquistar. Selecciona un planeta y lanza un desafío al dueño o, si es neutral, a quien quieras. Cada planeta admite un desafío activo. El retador puede retirarlo antes de que se acepte.
 - El dueño dispone de un mes natural para aceptar, hasta la misma hora de Madrid del mes siguiente o el último día si ese mes es más corto. Al vencer el plazo, el retador recibe el planeta por abandono. Si el planeta era neutral sigue libre. La web aplica los vencimientos al consultar el mapa, lanzar un desafío o responder, sin tareas programadas.
 - Tras aceptar ya no corre el plazo. Cualquiera de los dos registra la partida y el otro confirma o rechaza el resultado. Una victoria confirmada da el planeta al ganador. Un empate o una partida libre dejan el mapa igual.

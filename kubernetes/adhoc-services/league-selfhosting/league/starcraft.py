@@ -145,6 +145,8 @@ def set_faction(request, name):
 
 
 class BattleForm(forms.ModelForm):
+    limit = forms.TypedChoiceField(label="Tamaño de la partida", coerce=int,
+                                   choices=[(1000, "1.000 minerales"), (2000, "2.000 minerales")])
     faction = forms.ChoiceField(label="Tu facción", choices=SC_FACTIONS)
     rival_faction = forms.ChoiceField(label="Facción rival", choices=SC_FACTIONS)
     minerals = forms.IntegerField(label="Tus minerales", min_value=1)
@@ -155,7 +157,7 @@ class BattleForm(forms.ModelForm):
 
     class Meta:
         model = Battle
-        fields = ["opponent", "faction", "rival_faction", "minerals", "rival_minerals",
+        fields = ["opponent", "limit", "faction", "rival_faction", "minerals", "rival_minerals",
                   "points", "rival_points", "result"]
         labels = {"opponent": "Rival", "result": "Tu resultado"}
 
@@ -179,12 +181,16 @@ class BattleForm(forms.ModelForm):
         duel = self.instance.challenge
         if duel and {duel.challenger_id, duel.defender_id} != {player.pk, rival.pk}:
             raise forms.ValidationError("El rival debe ser el del desafío.")
-        if (player.ready_for_2000.filter(pk=rival.pk).exists()
-                and rival.ready_for_2000.filter(pk=player.pk).exists()):
-            self.instance.limit = 2000
+        limit = data.get("limit")
+        if not limit:
+            return data
+        # The agreement unlocks 2000, but each battle still chooses its own size.
+        if limit == 2000 and not (player.ready_for_2000.filter(pk=rival.pk).exists()
+                                  and rival.ready_for_2000.filter(pk=player.pk).exists()):
+            self.add_error("limit", "Para jugar a 2.000 tenéis que aceptarlo los dos en Acuerdos.")
         for field in ("minerals", "rival_minerals"):
-            if data.get(field, 0) > self.instance.limit:
-                self.add_error(field, f"El límite acordado es de {self.instance.limit} minerales.")
+            if data.get(field, 0) > limit:
+                self.add_error(field, f"El límite de esta partida es de {limit} minerales.")
         return data
 
 

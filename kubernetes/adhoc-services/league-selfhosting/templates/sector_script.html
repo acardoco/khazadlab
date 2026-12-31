@@ -20,9 +20,15 @@
     row => [row.dataset.player, Number(row.dataset.limit)]))
 
   function updateLimits() {
-    const limit = limits.get(fields.opponent.value) || 1000
-    document.getElementById('cap').textContent = (limit === 2000 ? '2.000' : '1.000') + ' minerales'
-    fields.minerals.max = fields.rival_minerals.max = limit
+    const allowed = limits.get(fields.opponent.value) || 1000
+    document.getElementById('cap').hidden = allowed === 2000
+    for (const opt of fields.limit.options) opt.disabled = Number(opt.value) > allowed
+    if (Number(fields.limit.value) > allowed) fields.limit.value = allowed
+    // Full armies follow the chosen size. Smaller ones keep what the player typed.
+    for (const field of [fields.minerals, fields.rival_minerals]) {
+      if (field.value === field.max) field.value = fields.limit.value
+      field.max = fields.limit.value
+    }
   }
   function describe(world) {
     const {owner, count, status, challenger, defender, deadline} = world.dataset

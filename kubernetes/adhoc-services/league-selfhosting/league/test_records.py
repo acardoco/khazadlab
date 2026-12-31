@@ -62,7 +62,7 @@ class RecordsTest(TestCase):
                                         deadline=self.now, status="accepted")
         self.client.post("/starcraft/partida/", {
             "planet": "Nix", "challenge": duel.pk, "opponent": self.luis.pk, "faction": "Terran",
-            "rival_faction": "Zerg", "minerals": 1000, "rival_minerals": 1000,
+            "rival_faction": "Zerg", "limit": 1000, "minerals": 1000, "rival_minerals": 1000,
             "points": 3, "rival_points": 12, "result": "L"})
         self.assertFalse(Reign.objects.exists())
         self.client.force_login(self.luis.user)
@@ -80,7 +80,7 @@ class RecordsTest(TestCase):
 
     def test_points_are_optional_but_come_in_pairs(self):
         data = {"opponent": self.luis.pk, "faction": "Terran", "rival_faction": "Zerg",
-                "minerals": 1000, "rival_minerals": 1000, "result": "W"}
+                "limit": 1000, "minerals": 1000, "rival_minerals": 1000, "result": "W"}
         page = self.client.post("/starcraft/partida/", {**data, "points": 5})
         self.assertContains(page, "de los dos o de ninguno")
         self.assertEqual(self.client.post("/starcraft/partida/", data).status_code, 302)
